@@ -7,6 +7,8 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 ALLOWED_HOSTS = [
     '127.0.0.1',
+    'memtree.ru',
+    'www.memtree.ru',
     '84.38.182.234',
     'orionio.pythonanywhere.com',
     '192.168.122.130',

@@ -55,7 +55,7 @@ NEXT_TEXT = (
     "• Экспорт и импорт заметок доступны в приложении в формате JSON — дерево целиком переносится туда и обратно.\n"
     "• Export and import of the whole tree is available in JSON format.\n"
     "\n"
-    "Вопросы и пожелания / Questions and feedback: eugene.v.us@gmail.com"
+    "Вопросы и пожелания / Questions and feedback: orionio@ya.ru"
 )
 
 

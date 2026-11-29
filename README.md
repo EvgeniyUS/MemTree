@@ -2,7 +2,7 @@
 
 A simple web application for text notes. It is controlled by both mouse and fingers (touch screen).
 
-Try it here - [Hosted on Ubuntu 22.04](https://84.38.182.234/)
+Try it here - [memtree.ru](https://memtree.ru/)
 - user: test
 - password: test
 
