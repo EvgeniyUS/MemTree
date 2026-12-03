@@ -10,3 +10,21 @@ cert_path: /etc/letsencrypt/live/memtree.ru/fullchain.pem
 key_path: /etc/letsencrypt/live/memtree.ru/privkey.pem
 redis_bind: 127.0.0.1
 redis_port: 6379
+
+# --- домен и сертификаты ---
+domain: memtree.ru
+www_domain: www.memtree.ru
+admin_email: eugene.v.us@gmail.com
+# выпуск Let's Encrypt включается только на проде (на локальной тестовой ВМ он недостижим,
+# DNS указывает на прод). Включение: ansible-playbook -i hosts provision.yaml -e letsencrypt_enable=true
+letsencrypt_enable: false
+# самоподписанный fallback: используется только пока сертификат Let's Encrypt не выпущен
+selfsigned_dir: /etc/nginx/ssl
+selfsigned_cert_path: "{{ selfsigned_dir }}/memtree-selfsigned.crt"
+selfsigned_key_path: "{{ selfsigned_dir }}/memtree-selfsigned.key"
+
+# --- сервисы supervisor: останавливаются в начале provision.yaml ---
+supervisor_programs:
+  - "{{ project_name }}-daphne"
+  - "{{ project_name }}-celery-worker"
+  - "{{ project_name }}-celery-beat"

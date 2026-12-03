@@ -16,15 +16,41 @@
         path: /etc/nginx/sites-enabled/default
         state: absent
 
-    - name: create private key (RSA, 4096 bits)
-      community.crypto.openssl_privatekey:
-        path: "{{ key_path }}"
-
-    - name: create simple self-signed certificate
-      community.crypto.x509_certificate:
+    - name: check if letsencrypt certificate exists
+      stat:
         path: "{{ cert_path }}"
-        privatekey_path: "{{ key_path }}"
-        provider: selfsigned
+      register: letsencrypt_cert
+
+    - name: create directory for self-signed fallback certificate
+      file:
+        path: "{{ selfsigned_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: 0700
+      when: not letsencrypt_cert.stat.exists
+
+    # без community.crypto: обычный openssl, идемпотентно через creates
+    - name: create fallback self-signed key and certificate (until certbot issues the real one)
+      command:
+        argv:
+          - openssl
+          - req
+          - -x509
+          - -newkey
+          - rsa:4096
+          - -nodes
+          - -sha256
+          - -keyout
+          - "{{ selfsigned_key_path }}"
+          - -out
+          - "{{ selfsigned_cert_path }}"
+          - -days
+          - "3650"
+          - -subj
+          - "/CN={{ domain }}"
+        creates: "{{ selfsigned_cert_path }}"
+      when: not letsencrypt_cert.stat.exists
 
     - name: copy nginx config
       template:
@@ -43,6 +69,30 @@
         state: link
         src: "/etc/nginx/sites-available/{{ project_name }}.conf"
         force: yes
+      notify:
+        - restart nginx
+
+    # применяем шаблон до запуска certbot: иначе он не найдёт блок с нужным server_name
+    - name: apply nginx config before certbot
+      meta: flush_handlers
+
+    - name: install certbot with nginx plugin
+      apt:
+        pkg:
+          - certbot
+          - python3-certbot-nginx
+        update-cache: yes
+      when: letsencrypt_enable and not letsencrypt_cert.stat.exists
+
+    # выпускается один раз: при наличии cert_path задача пропускается,
+    # продлением занимается systemd-таймер из пакета certbot
+    - name: issue letsencrypt certificate via certbot (enabled by -e letsencrypt_enable=true)
+      command: >
+        certbot --nginx
+        -d {{ domain }} -d {{ www_domain }}
+        --non-interactive --agree-tos
+        -m {{ admin_email }} --redirect
+      when: letsencrypt_enable and not letsencrypt_cert.stat.exists
       notify:
         - restart nginx
 

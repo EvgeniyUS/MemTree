@@ -5,6 +5,18 @@
   gather_facts: false
   become: yes
 
+  pre_tasks:
+    - name: check if supervisor is installed
+      stat:
+        path: /usr/bin/supervisorctl
+      register: supervisorctl_bin
+
+    - name: stop daphne and celery before apt upgrade (skipped on first deploy)
+      command: "supervisorctl stop {{ supervisor_programs | join(' ') }}"
+      when: supervisorctl_bin.stat.exists
+      failed_when: false
+      changed_when: true
+
   tasks:
     - name: Update and upgrade apt packages
       become: true
@@ -12,6 +24,7 @@
         upgrade: yes
         update_cache: yes
         cache_valid_time: 86400  # One day
+
     - name: Add flushexpiredtokens daily at 03:00
       cron:
         name: "DRF Simple JWT cleanup"
