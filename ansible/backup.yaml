@@ -25,7 +25,7 @@
         state: directory
         owner: "{{ project_owner }}"
         group: "{{ project_group }}"
-        mode: 0600
+        mode: 0700
 
     - name: create backup env file with placeholders (fill in on the server)
       copy:
