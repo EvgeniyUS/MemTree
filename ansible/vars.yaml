@@ -1,3 +1,4 @@
+# --- базовые настройки ---
 project_name: memtree
 project_path: "/var/lib/{{ project_name }}"
 logs_path: "/var/log/{{ project_name }}"
@@ -28,3 +29,11 @@ supervisor_programs:
   - "{{ project_name }}-daphne"
   - "{{ project_name }}-celery-worker"
   - "{{ project_name }}-celery-beat"
+
+# --- бэкапы (плейбук backup.yaml) ---
+backup_local_dir: /var/backups/memtree
+backup_local_keep_days: 7
+backup_remote_dir: backup/memtree
+backup_remote_keep_days: 30
+backup_env_dir: /etc/memtree
+backup_env_path: "{{ backup_env_dir }}/backup.env"

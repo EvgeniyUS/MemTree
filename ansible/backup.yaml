@@ -1,0 +1,61 @@
+---
+- hosts: servers
+  vars_files:
+    - vars.yaml
+  gather_facts: false
+  become: yes
+
+  tasks:
+    - name: install age (encryption tool, optional but recommended)
+      apt:
+        pkg: age
+        update-cache: yes
+
+    - name: create local backup directory
+      file:
+        path: "{{ backup_local_dir }}"
+        state: directory
+        owner: "{{ project_owner }}"
+        group: "{{ project_group }}"
+        mode: 0700
+
+    - name: create backup env directory
+      file:
+        path: "{{ backup_env_dir }}"
+        state: directory
+        owner: "{{ project_owner }}"
+        group: "{{ project_group }}"
+        mode: 0600
+
+    - name: create backup env file with placeholders (fill in on the server)
+      copy:
+        dest: "{{ backup_env_path }}"
+        content: |
+          # 1) oauth.yandex.ru -> создать приложение (Веб-сервисы), права
+          #    "Яндекс Диск REST API": cloud_api:disk.read и cloud_api:disk.write
+          # 2) получить токен: https://oauth.yandex.ru/authorize?response_type=token&client_id=<ID приложения>
+          # 3) вставить токен ниже и запустить: python3 /usr/local/bin/backup_memtree.py
+          YA_TOKEN=PASTE_TOKEN_HERE
+          # Публичный ключ age для шифрования архивов (privkey держите на своей машине).
+          # Генерация: age-keygen. Оставьте пустым, чтобы загружать архивы без шифрования.
+          AGE_RECIPIENT=
+        force: false
+        mode: 0600
+        owner: "{{ project_owner }}"
+        group: "{{ project_group }}"
+
+    - name: copy backup script
+      template:
+        src: "files/backup_memtree.py.j2"
+        dest: "/usr/local/bin/backup_memtree.py"
+        mode: 0755
+        owner: "{{ project_owner }}"
+        group: "{{ project_group }}"
+
+    - name: daily backup at 04:30 (after SQLite VACUUM at 04:00)
+      cron:
+        name: "MemTree DB backup"
+        minute: "30"
+        hour: "4"
+        job: "python3 /usr/local/bin/backup_memtree.py >> {{ logs_path }}/backup.log 2>&1"
+        user: "{{ project_owner }}"

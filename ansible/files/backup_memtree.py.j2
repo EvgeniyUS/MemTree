@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Ежедневный бэкап БД MemTree: локальная копия + (опционально) Яндекс Диск.
+
+Локальный снапшот делается всегда. Загрузка на Диск — только при заполненном
+YA_TOKEN в ENV_PATH. Шифрование age — только при заданном AGE_RECIPIENT.
+"""
+import datetime as dt
+import gzip
+import json
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+BACKUP_DB = "{{ project_path }}/db.sqlite3"
+LOCAL_DIR = "{{ backup_local_dir }}"
+LOCAL_KEEP_DAYS = {{ backup_local_keep_days }}
+REMOTE_DIR = "{{ backup_remote_dir }}"
+REMOTE_KEEP_DAYS = {{ backup_remote_keep_days }}
+ENV_PATH = "{{ backup_env_path }}"
+LOG_PATH = "{{ logs_path }}/backup.log"
+API = "https://cloud-api.yandex.net/v1/disk"
+
+TOKEN = ""
+
+
+def log(msg):
+    with open(LOG_PATH, "a") as f:
+        f.write(f"{dt.datetime.now():%Y-%m-%d %H:%M:%S} {msg}\n")
+
+
+def load_env(path):
+    env = {}
+    if not os.path.exists(path):
+        return env
+    with open(path) as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            env[key.strip()] = val.strip()
+    return env
+
+
+def local_backup():
+    stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+    os.makedirs(LOCAL_DIR, exist_ok=True)
+    tmp = os.path.join(LOCAL_DIR, f"memtree-db-{stamp}.sqlite")
+    dst = sqlite3.connect(tmp)
+    try:
+        src = sqlite3.connect(f"file:{BACKUP_DB}?mode=ro", uri=True)
+        src.backup(dst)
+        src.close()
+    finally:
+        dst.close()
+    final = tmp + ".gz"
+    with open(tmp, "rb") as fin, gzip.open(final, "wb", compresslevel=9) as fout:
+        shutil.copyfileobj(fin, fout)
+    os.remove(tmp)
+    return final
+
+
+def cleanup_local():
+    cutoff = dt.datetime.now() - dt.timedelta(days=LOCAL_KEEP_DAYS)
+    for name in os.listdir(LOCAL_DIR):
+        if not name.endswith((".gz", ".age")):
+            continue
+        path = os.path.join(LOCAL_DIR, name)
+        if dt.datetime.fromtimestamp(os.path.getmtime(path)) < cutoff:
+            os.remove(path)
+            log(f"локальная ротация: удалён {name}")
+
+
+def api(method, path, params=None, data=None):
+    url = API + path + ("?" + urllib.parse.urlencode(params) if params else "")
+    req = urllib.request.Request(url, method=method, data=data)
+    req.add_header("Authorization", "OAuth " + TOKEN)
+    try:
+        resp = urllib.request.urlopen(req, timeout=60)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"{method} {path}: HTTP {e.code} {e.read().decode(errors='replace')[:300]}")
+    body = resp.read()
+    return json.loads(body) if body else None
+
+
+def upload_to_disk(path):
+    acc = ""
+    for part in REMOTE_DIR.split("/"):
+        acc = f"{acc}/{part}" if acc else part
+        url = API + "/resources?" + urllib.parse.urlencode({"path": acc})
+        req = urllib.request.Request(url, method="PUT")
+        req.add_header("Authorization", "OAuth " + TOKEN)
+        try:
+            urllib.request.urlopen(req, timeout=60)
+        except urllib.error.HTTPError as e:
+            if e.code != 409:
+                raise RuntimeError(f"mkdir {acc}: HTTP {e.code}")
+    name = REMOTE_DIR + "/" + os.path.basename(path)
+    resp = api("GET", "/resources/upload", params={"path": name, "overwrite": "true"})
+    with open(path, "rb") as f:
+        req = urllib.request.Request(resp["href"], method="PUT", data=f.read())
+        req.add_header("Content-Type", "application/octet-stream")
+        urllib.request.urlopen(req, timeout=600)
+
+
+def cleanup_remote():
+    cutoff = dt.datetime.now() - dt.timedelta(days=REMOTE_KEEP_DAYS)
+    resp = api("GET", "/resources", params={"path": REMOTE_DIR, "limit": 1000})
+    for item in (resp.get("_embedded") or {}).get("items", []):
+        if item.get("type") != "file" or not item["name"].startswith("memtree-db-"):
+            continue
+        modified = dt.datetime.strptime(item["modified"][:19], "%Y-%m-%dT%H:%M:%S")
+        if modified < cutoff:
+            api("DELETE", "/resources",
+                params={"path": REMOTE_DIR + "/" + item["name"], "permanently": "true"})
+            log(f"ротация на Диске: удалён {item['name']}")
+
+
+def main():
+    global TOKEN
+    env = load_env(ENV_PATH)
+    TOKEN = env.get("YA_TOKEN", "")
+
+    path = local_backup()
+    log(f"локальная копия: {path}")
+    cleanup_local()
+
+    if env.get("AGE_RECIPIENT"):
+        if shutil.which("age"):
+            enc = path + ".age"
+            with open(path, "rb") as fin, open(enc, "wb") as fout:
+                subprocess.run(["age", "-r", env["AGE_RECIPIENT"]],
+                               stdin=fin, stdout=fout, check=True)
+            os.remove(path)
+            path = enc
+        else:
+            log("внимание: age не найден, копия уйдёт на Диск без шифрования")
+
+    if not TOKEN or TOKEN.startswith("PASTE"):
+        log("YA_TOKEN не задан — выполнена только локальная копия")
+        return
+
+    upload_to_disk(path)
+    log(f"загружено на Яндекс Диск: {REMOTE_DIR}/{os.path.basename(path)}")
+    cleanup_remote()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:
+        log(f"ОШИБКА: {e}")
+        sys.exit(1)
