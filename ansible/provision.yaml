@@ -12,7 +12,7 @@
       register: supervisorctl_bin
 
     - name: stop daphne and celery before apt upgrade (skipped on first deploy)
-      command: "supervisorctl stop {{ supervisor_programs | join(' ') }}"
+      command: "supervisorctl stop all"
       when: supervisorctl_bin.stat.exists
       failed_when: false
       changed_when: true

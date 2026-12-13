@@ -24,12 +24,6 @@ selfsigned_dir: /etc/nginx/ssl
 selfsigned_cert_path: "{{ selfsigned_dir }}/memtree-selfsigned.crt"
 selfsigned_key_path: "{{ selfsigned_dir }}/memtree-selfsigned.key"
 
-# --- сервисы supervisor: останавливаются в начале provision.yaml ---
-supervisor_programs:
-  - "{{ project_name }}-daphne"
-  - "{{ project_name }}-celery-worker"
-  - "{{ project_name }}-celery-beat"
-
 # --- бэкапы (плейбук backup.yaml) ---
 backup_local_dir: /var/backups/memtree
 backup_local_keep_days: 7
