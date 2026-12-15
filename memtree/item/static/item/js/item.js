@@ -4,7 +4,14 @@
 let CHECKED_ITEMS_IDS = Array();
 let SELECTED_ITEM_ID = null;
 let WEBSOCKET_RECONNECT_TIMEOUT = 1; // sec
-let EDIT_MODE = false;
+/*globals marked:false, DOMPurify:false, EasyMDE:false */
+let EDITOR_ITEM_ID = null;
+let EDITOR_ORIGINAL_TEXT = null;
+let EDITOR_MODIFIED = null;
+let EDITOR_PARENT = null;
+let EDITOR_INCOMING_TEXT = null;
+let EDITOR_MDE = null;
+let EDITOR_MODE = null;
 
 function connect() {
     "use strict";
@@ -117,44 +124,9 @@ function setAttributes(element, attrs) {
     }
 }
 
-function autoResize(text) {
-    "use strict";
-    text.style.height = "0px";
-    text.style.width = "0px";
-    if (text.cols > 40 || text.rows > 20) {
-        text.style.fontSize = '12px';
-    } else {
-        text.style.fontSize = null;
-    }
-    text.style.height = text.scrollHeight + 2 + "px";
-    text.style.width = text.scrollWidth + 10 + "px";
-}
-
 function add() {
     "use strict";
-    $.confirm({
-        title: '',
-        content: '<textarea type="text" autocomplete="off" placeholder="Enter text" class="newtext form-control"/>',
-        animation: 'none',
-        type: 'green',
-        theme: 'dark',
-        buttons: {
-            formSubmit: {
-                text: 'Create',
-                btnClass: 'btn-green',
-                action: function () {
-                    var text = this.$content.find('.newtext').val();
-                    apiCreate(text);
-                }
-            },
-            cancel: function () {
-                // pass
-            },
-        },
-        onContentReady: function () {
-            window.requestAnimationFrame(() => this.$content.find('.newtext').focus())
-        }
-    });
+    openCreateEditor();
 }
 
 function moveChecked() {
@@ -179,17 +151,15 @@ function moveChildren() {
 
 function selection(item_id) {
     "use strict";
-    if (!EDIT_MODE) {
-        if (SELECTED_ITEM_ID === item_id) {
-            SELECTED_ITEM_ID = null;
-            CHECKED_ITEMS_IDS.push(item_id);
-        } else if (CHECKED_ITEMS_IDS.includes(item_id)) {
-            CHECKED_ITEMS_IDS = CHECKED_ITEMS_IDS.filter(val => val !== item_id);
-        } else {
-            SELECTED_ITEM_ID = item_id;
-        }
-        buttonsUpdate();
+    if (SELECTED_ITEM_ID === item_id) {
+        SELECTED_ITEM_ID = null;
+        CHECKED_ITEMS_IDS.push(item_id);
+    } else if (CHECKED_ITEMS_IDS.includes(item_id)) {
+        CHECKED_ITEMS_IDS = CHECKED_ITEMS_IDS.filter(val => val !== item_id);
+    } else {
+        SELECTED_ITEM_ID = item_id;
     }
+    buttonsUpdate();
 }
 
 function clearSelection() {
@@ -201,21 +171,23 @@ function clearSelection() {
 
 function buttonsUpdate() {
     "use strict";
-    if (EDIT_MODE) {
-        document.getElementById('footer').style.display = 'none';
+    document.getElementById('footer').style.display = 'block';
+    let add_move_button = document.getElementById("add_move_button");
+    let action_button = document.getElementById("action_button");
+    let edit_button = document.getElementById("edit_button");
+    let checked_counter = document.getElementById('checked_counter');
+    add_move_button.disabled = false;
+    if (SELECTED_ITEM_ID) {
+        edit_button.hidden = false;
     } else {
-        document.getElementById('footer').style.display = 'block';
-        let add_move_button = document.getElementById("add_move_button");
-        let action_button = document.getElementById("action_button");
-        let checked_counter = document.getElementById('checked_counter');
-        add_move_button.disabled = false;
-        if (CHECKED_ITEMS_IDS.length > 0) {
-            action_button.hidden = false;
-            checked_counter.innerHTML = CHECKED_ITEMS_IDS.length;
-        } else {
-            action_button.hidden = true;
-            checked_counter.innerHTML = '';
-        }
+        edit_button.hidden = true;
+    }
+    if (CHECKED_ITEMS_IDS.length > 0) {
+        action_button.hidden = false;
+        checked_counter.innerHTML = CHECKED_ITEMS_IDS.length;
+    } else {
+        action_button.hidden = true;
+        checked_counter.innerHTML = '';
     }
     bordersUpdate();
 }
@@ -223,18 +195,12 @@ function buttonsUpdate() {
 function bordersUpdate() {
     "use strict";
     for (const item of document.getElementsByClassName('item')) {
-        if (EDIT_MODE) {
-            item.text.readOnly = false;
-            item.ul.className = null;
-            item.text.style.border = "1px solid rgba(0, 100, 200, 0.5)";
-        } else {
-            item.text.readOnly = true;
-            if (item.id === SELECTED_ITEM_ID) {
+{            if (item.id === SELECTED_ITEM_ID) {
                 item.text.style.border = "1px solid rgba(155, 255, 155, 0.5)";
                 item.ul.className = null;
             } else if (CHECKED_ITEMS_IDS.includes(item.id)) {
                 item.text.style.border = "1px solid rgba(255, 211, 0, 0.7)";
-                item.ul.className = "disabled";
+                item.ul.className = "checked";
             } else {
                 item.text.style.border = "1px solid rgba(0, 0, 0, 0.8)";
                 item.ul.className = null;
@@ -264,17 +230,9 @@ function createOrUpdate(data) {
             });
         });
 
-        item.text = document.createElement('textarea');
+        item.text = document.createElement('div');
         setAttributes(item.text, {
-            "type": "text",
-            "autocomplete": "off",
             "class": "text",
-            "name": `text_${data.id}`, // что бы браузер не орал
-            "placeholder": "null",
-            "wrap": "off",
-            "readonly": true,
-            "oninput": "autoResize(this)",
-            "onchange": "apiUpdate({'id': this.parentNode.id, 'text': this.value})",
             "onclick": "selection(this.parentNode.id)",
         });
 
@@ -311,13 +269,12 @@ function createOrUpdate(data) {
         `cols: ${data.cols}\n` +
         `alphabet: ${data.alphabet}`
     );
-    item.text.value = data.text;
-    item.text.cols = data.cols;
-    item.text.rows = data.rows;
-    autoResize(item.text);
+    item.rawText = data.text;
+    item.modified = data.modified;
+    item.path = data.path;
+    item.text.innerHTML = renderMarkdown(data.text);
 
     if (item.children_count > 0) {
-        item.text.style.color = "rgba(190,130,70,0.9)";
         item.caret.style.display = 'inline-block';
         item.counter.innerHTML = item.children_count;
         if (item.caret.collapsed) {
@@ -328,9 +285,12 @@ function createOrUpdate(data) {
             apiList(item.id);
         }
     } else {
-        item.text.style.color = "rgba(255,255,255,0.8)";
         item.caret.style.display = 'none';
         item.counter.innerHTML = '';
+    }
+
+    if (EDITOR_ITEM_ID === data.id && EDITOR_MDE) {
+        editorOnIncoming(data);
     }
 
     item.classList.remove('disabled');
@@ -406,6 +366,205 @@ function search() {
     }
 }
 
+function renderMarkdown(text) {
+    "use strict";
+    const container = document.createElement('div');
+    container.innerHTML = DOMPurify.sanitize(marked.parse(text, {breaks: true, gfm: true}));
+    if (window.hljs) {
+        container.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
+    }
+    return container.innerHTML;
+}
+
+function buildEditor() {
+    "use strict";
+    const overlay = document.createElement('div');
+    overlay.id = 'editor_overlay';
+    overlay.innerHTML = `
+        <div id="editor_container">
+            <div id="editor_banner" hidden>
+                <span>Item was changed in another session.</span>
+                <button type="button" class="btn btn-success btn-sm"
+                        onclick="editorReloadIncoming()">Load actual version</button>
+                <button type="button" class="btn btn-warning btn-sm"
+                        onclick="editorSaveAsNew()">Save mine as new item</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm"
+                        onclick="hideEditorBanner()">Dismiss</button>
+            </div>
+            <div id="editor_toolbar">
+                <span id="editor_title"></span>
+                <span id="editor_actions">
+                    <button type="button" class="btn btn-outline-success btn-sm"
+                            onclick="saveEditor(true)">Save</button>
+                    <button type="button" class="btn btn-success btn-sm"
+                            onclick="saveEditor(false)">Save &amp; Close</button>
+                    <button type="button" class="btn btn-info btn-sm"
+                            onclick="closeEditor()">Cancel</button>
+                </span>
+            </div>
+            <div id="editor_body">
+                <textarea id="editor_textarea"></textarea>
+            </div>
+        </div>`;
+    document.body.appendChild(overlay);
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && overlay.style.display !== 'none') {
+            if (EDITOR_INCOMING_TEXT !== null) {
+                hideEditorBanner();
+            } else {
+                closeEditor();
+            }
+        }
+    });
+}
+
+function newEasyMDE() {
+    "use strict";
+    return new EasyMDE({
+        element: document.getElementById('editor_textarea'),
+        autofocus: true,
+        spellChecker: false,
+        status: false,
+        minHeight: '200px',
+        parsingConfig: {breaks: true},
+        indentWithTabs: false,
+        tabSize: 4,
+        autoDownloadFontAwesome: false,
+        promptURLs: true,
+        toolbar: ["bold", "italic", "strikethrough", "|",
+            "heading", "|",
+            "unordered-list", "ordered-list", "check-list", "|",
+            "code", "quote", "horizontal-rule", "|",
+            "link", "image", "table", "|",
+            "undo", "redo", "|",
+            "guide"],
+    });
+}
+
+function openEditor() {
+    "use strict";
+    if (!SELECTED_ITEM_ID) return;
+    const item = document.getElementById(SELECTED_ITEM_ID);
+    if (!item) return;
+    EDITOR_ITEM_ID = item.id;
+    EDITOR_ORIGINAL_TEXT = item.rawText;
+    EDITOR_MODIFIED = item.modified;
+    EDITOR_PARENT = item.parent;
+    EDITOR_INCOMING_TEXT = null;
+    EDITOR_MODE = 'edit';
+    if (!document.getElementById('editor_overlay')) {
+        buildEditor();
+        EDITOR_MDE = newEasyMDE();
+    }
+    document.getElementById('editor_title').innerHTML = 'id=' + EDITOR_ITEM_ID;
+    EDITOR_MDE.value(EDITOR_ORIGINAL_TEXT);
+    document.getElementById('editor_overlay').style.display = 'flex';
+    EDITOR_MDE.codemirror.refresh();
+    EDITOR_MDE.codemirror.focus();
+}
+
+function openCreateEditor() {
+    "use strict";
+    EDITOR_MODE = 'create';
+    EDITOR_ITEM_ID = null;
+    EDITOR_ORIGINAL_TEXT = '';
+    EDITOR_MODIFIED = null;
+    EDITOR_PARENT = SELECTED_ITEM_ID;
+    EDITOR_INCOMING_TEXT = null;
+    if (!document.getElementById('editor_overlay')) {
+        buildEditor();
+        EDITOR_MDE = newEasyMDE();
+    }
+    document.getElementById('editor_title').innerHTML = 'new item';
+    EDITOR_MDE.value('');
+    document.getElementById('editor_overlay').style.display = 'flex';
+    EDITOR_MDE.codemirror.refresh();
+    EDITOR_MDE.codemirror.focus();
+}
+
+function closeEditor() {
+    "use strict";
+    const overlay = document.getElementById('editor_overlay');
+    if (overlay) overlay.style.display = 'none';
+    EDITOR_ITEM_ID = null;
+    EDITOR_ORIGINAL_TEXT = null;
+    EDITOR_MODIFIED = null;
+    EDITOR_PARENT = null;
+    EDITOR_INCOMING_TEXT = null;
+    EDITOR_MODE = null;
+    hideEditorBanner();
+}
+
+function saveEditor(keepOpen) {
+    "use strict";
+    if (!EDITOR_MDE) return;
+    const text = EDITOR_MDE.value();
+    if (EDITOR_MODE === 'create') {
+        apiCreate(text, EDITOR_PARENT);
+        closeEditor();
+        return;
+    }
+    if (EDITOR_ITEM_ID) {
+        apiUpdate({'id': EDITOR_ITEM_ID, 'text': text});
+        EDITOR_ORIGINAL_TEXT = text; // эхо своего сохранения
+        if (keepOpen) {
+            hideEditorBanner();
+            return;
+        }
+    }
+    closeEditor();
+}
+
+function editorOnIncoming(data) {
+    "use strict";
+    const incoming = data.text;
+    if (incoming === EDITOR_ORIGINAL_TEXT) return; // эхо своего сохранения
+    if (EDITOR_MDE.value() === EDITOR_ORIGINAL_TEXT) {
+        // своих правок нет — тихо показываем свежую версию
+        EDITOR_MDE.value(incoming);
+        EDITOR_ORIGINAL_TEXT = incoming;
+        EDITOR_MODIFIED = data.modified;
+        EDITOR_INCOMING_TEXT = null;
+        hideEditorBanner();
+        return;
+    }
+    EDITOR_INCOMING_TEXT = incoming;
+    EDITOR_MODIFIED = data.modified;
+    showEditorBanner();
+}
+
+function editorReloadIncoming() {
+    "use strict";
+    if (EDITOR_INCOMING_TEXT !== null) {
+        EDITOR_MDE.value(EDITOR_INCOMING_TEXT);
+        EDITOR_ORIGINAL_TEXT = EDITOR_INCOMING_TEXT;
+        EDITOR_INCOMING_TEXT = null;
+    }
+    hideEditorBanner();
+}
+
+function editorSaveAsNew() {
+    "use strict";
+    if (EDITOR_MDE) apiCreate(EDITOR_MDE.value(), EDITOR_PARENT);
+    closeEditor();
+}
+
+function showEditorBanner() {
+    "use strict";
+    const banner = document.getElementById('editor_banner');
+    if (banner) banner.hidden = false;
+}
+
+function hideEditorBanner() {
+    "use strict";
+    const banner = document.getElementById('editor_banner');
+    if (banner) {
+        banner.hidden = true;
+        EDITOR_INCOMING_TEXT = null;
+    }
+}
+
 function apiRetrieve(item_id) {
     "use strict";
     fetch(`api/items/${item_id}/`, {
@@ -460,7 +619,7 @@ function apiList(parent_id) {
     });
 }
 
-function apiCreate(text) {
+function apiCreate(text, parent) {
     "use strict";
     fetch(`api/items/`, {
         method: 'POST',
@@ -470,7 +629,7 @@ function apiCreate(text) {
         },
         body: JSON.stringify(
             {
-                'parent': SELECTED_ITEM_ID,
+                'parent': (typeof parent === 'undefined') ? SELECTED_ITEM_ID : parent,
                 'text': text
             })
     })
@@ -624,9 +783,4 @@ function apiMoveChildren(item_data) {
     .catch(error => {
         errorAlert(error);
     });
-}
-
-function editMode(state) {
-    EDIT_MODE = state;
-    buttonsUpdate();
 }

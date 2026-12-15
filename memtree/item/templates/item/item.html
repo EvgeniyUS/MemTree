@@ -1,10 +1,22 @@
 {% extends 'memtree/wrapper.html' %}
 
-{% block content %}
+{% block head %}
 
     {% load static %}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" type="text/css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde@2.21.0/dist/easymde.min.css" type="text/css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/styles/atom-one-dark.min.css" type="text/css">
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/marked@18.4.2/lib/marked.umd.js"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/highlight.min.js"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/easymde@2.21.0/dist/easymde.min.js"></script>
+
     <script type="text/javascript" src="{% static 'item/js/item.js' %}"></script>
     <link rel='stylesheet' href="{% static 'item/css/item.css' %}" type='text/css'>
+
+{% endblock %}
+
+{% block content %}
 
     <div>
         <ul id="root_ul"></ul>
@@ -17,6 +29,9 @@
     <div class="buttons">
         <button id="add_move_button" class="btn btn-success" onclick="add()" title="Add to selected item">Add</button>
 
+        <button id="edit_button" type="button" class="btn btn-primary"
+                onclick="openEditor()" hidden>Edit</button>
+
         <div class="btn-group dropup">
             <button type="button"
                     class="btn btn-warning dropdown-toggle"
@@ -24,7 +39,7 @@
                     aria-expanded="false"
                     title="Action with checked items"
                     id="action_button" hidden>Action</button>
-            
+
             <span class="z-3 position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger user-select-none"
                   id="checked_counter"></span>
 
