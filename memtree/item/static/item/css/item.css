@@ -31,9 +31,8 @@ li {
     background: transparent;
     vertical-align: middle;
     margin: 5px 10px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    max-width: 100%;
+    /* длинные строки не переносятся: заметка тянется вправо, дерево скроллится по X */
+    white-space: nowrap;
     /* пустая заметка */
     min-height: 1.4em;
 }
@@ -130,6 +129,13 @@ li {
 #editor_banner span:first-child { flex-grow: 1; }
 
 #editor_body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+#editor_body .EasyMDEContainer {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
