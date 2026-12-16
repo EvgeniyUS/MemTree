@@ -177,18 +177,8 @@ function buttonsUpdate() {
     let edit_button = document.getElementById("edit_button");
     let checked_counter = document.getElementById('checked_counter');
     add_move_button.disabled = false;
-    if (SELECTED_ITEM_ID) {
-        edit_button.hidden = false;
-    } else {
-        edit_button.hidden = true;
-    }
-    if (CHECKED_ITEMS_IDS.length > 0) {
-        action_button.hidden = false;
-        checked_counter.innerHTML = CHECKED_ITEMS_IDS.length;
-    } else {
-        action_button.hidden = true;
-        checked_counter.innerHTML = '';
-    }
+    edit_button.disabled = !SELECTED_ITEM_ID;
+    action_button.disabled = CHECKED_ITEMS_IDS.length === 0; checked_counter.innerHTML = CHECKED_ITEMS_IDS.length > 0 ? CHECKED_ITEMS_IDS.length : '';
     bordersUpdate();
 }
 

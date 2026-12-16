@@ -27,10 +27,11 @@
 {% block footer_content %}
 
     <div class="buttons">
-        <button id="add_move_button" class="btn btn-success" onclick="add()" title="Add to selected item">Add</button>
+        <button id="add_move_button" class="btn btn-success"
+                onclick="add()" title="Add to selected item">Add</button>
 
         <button id="edit_button" type="button" class="btn btn-primary"
-                onclick="openEditor()" hidden>Edit</button>
+                onclick="openEditor()" title="Edit selected item">Edit</button>
 
         <div class="btn-group dropup">
             <button type="button"
@@ -38,7 +39,7 @@
                     data-bs-toggle="dropdown"
                     aria-expanded="false"
                     title="Action with checked items"
-                    id="action_button" hidden>Action</button>
+                    id="action_button">Action</button>
 
             <span class="z-3 position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger user-select-none"
                   id="checked_counter"></span>

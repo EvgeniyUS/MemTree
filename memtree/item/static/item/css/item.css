@@ -74,6 +74,8 @@ li {
     height: 100%;
     padding: 10px;
     box-sizing: border-box;
+    overflow: hidden;
+    overscroll-behavior: contain;
     background: rgba(0, 0, 0, 0.9);
     z-index: 1050;
 }
@@ -133,6 +135,7 @@ li {
     flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
+    overflow: hidden;
 }
 
 #editor_body .EasyMDEContainer {
