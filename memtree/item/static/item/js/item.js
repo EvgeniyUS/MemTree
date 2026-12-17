@@ -200,16 +200,15 @@ function buttonsUpdate() {
 function bordersUpdate() {
     "use strict";
     for (const item of document.getElementsByClassName('item')) {
-{            if (item.id === SELECTED_ITEM_ID) {
-                item.text.style.border = "1px solid rgba(155, 255, 155, 0.5)";
-                item.ul.className = null;
-            } else if (CHECKED_ITEMS_IDS.includes(item.id)) {
-                item.text.style.border = "1px solid rgba(255, 211, 0, 0.7)";
-                item.ul.className = "disabled";
-            } else {
-                item.text.style.border = "1px solid rgba(0, 0, 0, 0.8)";
-                item.ul.className = null;
-            }
+        if (item.id === SELECTED_ITEM_ID) {
+            item.text.style.border = "1px solid rgba(155, 255, 155, 0.5)";
+            item.ul.className = null;
+        } else if (CHECKED_ITEMS_IDS.includes(item.id)) {
+            item.text.style.border = "1px solid rgba(255, 211, 0, 0.7)";
+            item.ul.className = "disabled";
+        } else {
+            item.text.style.border = "1px solid rgba(0, 0, 0, 0.8)";
+            item.ul.className = null;
         }
     }
 }
@@ -510,7 +509,7 @@ function openEditor() {
         buildEditor();
         EDITOR_MDE = newEasyMDE();
     }
-    document.getElementById('editor_title').innerHTML = 'id=' + EDITOR_ITEM_ID;
+    document.getElementById('editor_title').innerHTML = EDITOR_ITEM_ID;
     EDITOR_MDE.value(EDITOR_ORIGINAL_TEXT);
     document.getElementById('editor_overlay').style.display = 'flex';
     EDITOR_MDE.codemirror.refresh();
