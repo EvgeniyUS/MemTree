@@ -1,7 +1,7 @@
 body {
     overflow-anchor: none !important;
     margin: 0px;
-    font-family: monospace;
+    /* font-family: monospace; */
     color: rgba(255, 255, 255, 0.8);
     background: rgba(0, 0, 0, 0.8);
 }
@@ -37,7 +37,7 @@ ul {
     margin: 10px 20px;
 }
 
-.checked {
+.disabled {
     pointer-events: none;
     opacity: 0.5;
 }

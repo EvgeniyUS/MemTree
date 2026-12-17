@@ -55,8 +55,19 @@ function connect() {
     };
 }
 
+function hideDropdowns() {
+    "use strict";
+    if (window.bootstrap) {
+        for (const toggle of document.querySelectorAll('.dropdown-toggle')) {
+            const dd = bootstrap.Dropdown.getInstance(toggle);
+            if (dd) dd.hide();
+        }
+    }
+}
+
 function removeChecked() {
     "use strict";
+    hideDropdowns();
     if (CHECKED_ITEMS_IDS.length > 0) {
         $.confirm({
             title: '',
@@ -86,6 +97,7 @@ function removeChecked() {
 
 function removeChildren() {
     "use strict";
+    hideDropdowns();
     if (CHECKED_ITEMS_IDS.length > 0) {
         $.confirm({
             title: '',
@@ -131,6 +143,7 @@ function add() {
 
 function moveChecked() {
     "use strict";
+    hideDropdowns();
     if (CHECKED_ITEMS_IDS.length > 0) {
         apiBulkMove();
         CHECKED_ITEMS_IDS = Array();
@@ -140,6 +153,7 @@ function moveChecked() {
 
 function moveChildren() {
     "use strict";
+    hideDropdowns();
     if (CHECKED_ITEMS_IDS.length > 0) {
         for (const item_id of CHECKED_ITEMS_IDS) {
             apiMoveChildren({'id': item_id});
@@ -164,6 +178,7 @@ function selection(item_id) {
 
 function clearSelection() {
     "use strict";
+    hideDropdowns();
     SELECTED_ITEM_ID = null;
     CHECKED_ITEMS_IDS = Array();
     buttonsUpdate();
@@ -190,7 +205,7 @@ function bordersUpdate() {
                 item.ul.className = null;
             } else if (CHECKED_ITEMS_IDS.includes(item.id)) {
                 item.text.style.border = "1px solid rgba(255, 211, 0, 0.7)";
-                item.ul.className = "checked";
+                item.ul.className = "disabled";
             } else {
                 item.text.style.border = "1px solid rgba(0, 0, 0, 0.8)";
                 item.ul.className = null;
@@ -407,6 +422,54 @@ function buildEditor() {
             }
         }
     });
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', editorViewportFix);
+        window.visualViewport.addEventListener('scroll', editorViewportFix);
+    }
+    document.addEventListener('touchstart', editorTouchStart, {passive: true});
+    document.addEventListener('touchmove', editorTouchMove, {passive: false});
+}
+
+function editorViewportFix() {
+    "use strict";
+    const overlay = document.getElementById('editor_overlay');
+    if (!overlay || overlay.style.display === 'none') return;
+    const vv = window.visualViewport;
+    if (vv) {
+        overlay.style.top = vv.offsetTop + 'px';
+        overlay.style.left = vv.offsetLeft + 'px';
+        overlay.style.height = vv.height + 'px';
+        overlay.style.width = vv.width + 'px';
+    }
+    if (EDITOR_MDE) EDITOR_MDE.codemirror.refresh();
+}
+
+let EDITOR_TOUCH_START = null;
+
+function editorTouchStart(event) {
+    "use strict";
+    EDITOR_TOUCH_START = (EDITOR_MODE !== null)
+        ? {x: event.touches[0].clientX, y: event.touches[0].clientY} : null;
+}
+
+function editorTouchMove(event) {
+    "use strict";
+    if (EDITOR_MODE === null || EDITOR_TOUCH_START === null) return;
+    const scroller = document.querySelector('.CodeMirror-scroll');
+    if (!scroller) return;
+    if (scroller.contains(event.target)) {
+        const dy = EDITOR_TOUCH_START.y - event.touches[0].clientY;
+        const dx = EDITOR_TOUCH_START.x - event.touches[0].clientX;
+        if (Math.abs(dy) >= Math.abs(dx)) {
+            const atTop = scroller.scrollTop <= 0;
+            const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight;
+            if ((dy < 0 && atTop) || (dy > 0 && atBottom)) {
+                event.preventDefault();
+            }
+        }
+    } else {
+        event.preventDefault();
+    }
 }
 
 function newEasyMDE() {
@@ -452,6 +515,7 @@ function openEditor() {
     document.getElementById('editor_overlay').style.display = 'flex';
     EDITOR_MDE.codemirror.refresh();
     EDITOR_MDE.codemirror.focus();
+    editorViewportFix();
 }
 
 function openCreateEditor() {
@@ -471,6 +535,7 @@ function openCreateEditor() {
     document.getElementById('editor_overlay').style.display = 'flex';
     EDITOR_MDE.codemirror.refresh();
     EDITOR_MDE.codemirror.focus();
+    editorViewportFix();
 }
 
 function closeEditor() {

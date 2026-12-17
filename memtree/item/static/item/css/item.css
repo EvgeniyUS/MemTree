@@ -41,9 +41,13 @@ li {
     max-width: 100%;
     height: auto;
 }
-
-.text p { margin: 0; }
-.text ul, .text ol { margin: 5px 0; padding-left: 20px; }
+.text p {
+    margin: 0;
+}
+.text ul, .text ol {
+    margin: 5px 0;
+    padding-left: 2.5rem;
+}
 .text pre {
     margin: 5px 0;
     padding: 5px 8px;
@@ -51,8 +55,12 @@ li {
     border-radius: 0.25rem;
     overflow-x: auto;
 }
-.text code { color: rgba(255, 255, 255, 0.9); }
-.text a { color: rgb(100, 160, 255); }
+.text code {
+    color: rgba(255, 255, 255, 0.9);
+}
+.text a {
+    color: rgb(100, 160, 255);
+}
 .text blockquote {
     border-left: 3px solid rgba(255, 255, 255, 0.3);
     margin: 5px 0;
