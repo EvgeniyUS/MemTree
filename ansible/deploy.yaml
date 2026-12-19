@@ -26,6 +26,13 @@
         archive: no
         recursive: yes
 
+    - name: copy README.md (the single source of the Help page)
+      copy:
+        src: "../README.md"
+        dest: "{{ project_path }}/README.md"
+        owner: "{{ project_owner }}"
+        group: "{{ project_group }}"
+
     - name: set permissions
       file:
         path: "{{ project_path }}/"

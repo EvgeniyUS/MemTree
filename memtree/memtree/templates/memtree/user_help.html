@@ -1,45 +1,39 @@
 {% extends 'memtree/wrapper.html' %}
 
+{% block head %}
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/marked@18.4.2/lib/marked.umd.js"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/highlight.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/styles/atom-one-dark.min.css" type="text/css">
+
+    <style type="text/css">
+        /* README rendering: normal wrapping and visible lists/tables/links */
+        #help_markdown { white-space: normal; overflow-wrap: anywhere; }
+        #help_markdown img { max-width: 100%; height: auto; }
+        #help_markdown ul { list-style: disc; padding-left: 2rem; }
+        #help_markdown ol { list-style: decimal; padding-left: 2rem; }
+        #help_markdown pre { padding: 10px; border-radius: 6px; overflow-x: auto; }
+        #help_markdown table { border-collapse: collapse; }
+        #help_markdown th, #help_markdown td {
+            border: 1px solid rgba(255, 255, 255, 0.2); padding: 4px 8px;
+        }
+    </style>
+{% endblock %}
+
 {% block content %}
     <script type="text/javascript">
         document.getElementById('search_input').classList.add('disabled');
     </script>
 
     <div style="margin: 10px;">
-        <br>
-        <h3 style="text-align: center;">MemTree</h3>
-        <br>
-        <p>A simple application for text notes.</p>
-        <p>The main feature is the possibility of infinite nesting of elements.</p>
-        <p>Support: eugene.v.us@gmail.com</p>
-        <br>
-        <h5>Description of basic management:</h5>
-        <br>
-        <ul>
-            <p style="color: rgba(155, 255, 155, 0.5)">Green highlighting (first press on element). Only one element can be marked in green.</p>
-            <p>To add new root (first) element:</p>
-            <ul><p>Press the button "Add" without green highlighting other elements.</p></ul>
-            <p>Add new nested element (child):</p>
-            <ul><p>Press the button "Add" when the parent element is highlighted in green.</p></ul>
-
-            <br>
-
-            <p style="color: rgba(255, 211, 0, 0.7)">Yellow highlighting (second press on element). Multiple elements can be marked in yellow at the same time.</p>
-            <p>Delete selected (yellow) elements:</p>
-            <ul><p>Mark the elements in yellow and press "Delete" in "Action" menu.</p></ul>
-            <p>Move selected (yellow) elements to another element (parent):</p>
-            <ul>
-                <p>Mark elements in yellow.</p>
-                <p>Then mark parent element in green.</p>
-                <p>And press "Move" in "Action" menu.</p>
-                <p>If the parent element is not selected, the yellow elements will become the top of the "tree".</p>
-            </ul>
-
-            <br>
-
-            <p style="color: rgba(0, 100, 200, 0.5)">Edit text of element:</p>
-            <ul><p>Toggle the "Edit" button to make all the elements editable or readonly (default).</p></ul>
-        </ul>
+        <div id="help_markdown"></div>
     </div>
 
+    <script type="text/javascript">
+        document.getElementById('help_markdown').innerHTML =
+            DOMPurify.sanitize(marked.parse({{ readme_text|escapejs }}));
+        document.querySelectorAll('#help_markdown pre code').forEach(block => {
+            hljs.highlightElement(block);
+        });
+    </script>
 {% endblock %}

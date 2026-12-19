@@ -9,6 +9,8 @@ from django.contrib.auth import (
     update_session_auth_hash
 )
 from django.views.decorators.http import require_GET, require_http_methods
+from pathlib import Path
+from django.conf import settings
 from memtree.welcome import seed_welcome_items
 
 
@@ -22,11 +24,27 @@ def index(request):
                             content_type="application/json")
 
 
+def find_readme_path():
+    """README.md is the single source of the Help page: it lives next to
+    manage.py in a deployment and one level above in a development checkout."""
+    candidates = [
+        Path(settings.BASE_DIR) / 'README.md',
+        Path(settings.BASE_DIR).parent / 'README.md',
+    ]
+    for path in candidates:
+        if path.is_file():
+            return path
+    return None
+
+
 @require_GET
 @login_required
 def user_help(request):
     try:
-        return render(request, 'memtree/user_help.html')
+        readme_path = find_readme_path()
+        readme_text = readme_path.read_text(encoding='utf-8') if readme_path \
+            else 'Help is not available: README.md was not found on the server.'
+        return render(request, 'memtree/user_help.html', {'readme_text': readme_text})
     except Exception as e:
         return JsonResponse(data={'error': str(e)}, status=500,
                             content_type="application/json")
