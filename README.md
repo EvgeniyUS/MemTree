@@ -1,8 +1,9 @@
 # MemTree
 
 <p text-align="center">
-  <img src="docs/screenshots/main.png" width="49%" alt="MemTree main view">
-  <img src="docs/screenshots/editor.png" width="49%" alt="MemTree fullscreen Markdown editor">
+  <img src="docs/screenshots/main.png" width="32%" alt="MemTree tree view with selection">
+  <img src="docs/screenshots/editor.png" width="32%" alt="MemTree fullscreen Markdown editor">
+  <img src="docs/screenshots/embed.png" width="32%" alt="Embedding a note by its uuid">
 </p>
 
 A web app for tree-structured text notes: nested notes in Markdown, one note
