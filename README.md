@@ -1,6 +1,6 @@
 # MemTree
 
-<p align="center">
+<p text-align="center">
   <img src="docs/screenshots/main.png" width="49%" alt="MemTree main view">
   <img src="docs/screenshots/editor.png" width="49%" alt="MemTree fullscreen Markdown editor">
 </p>

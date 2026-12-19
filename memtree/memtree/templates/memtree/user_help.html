@@ -31,9 +31,19 @@
 
     <script type="text/javascript">
         document.getElementById('help_markdown').innerHTML =
-            DOMPurify.sanitize(marked.parse({{ readme_text|escapejs }}));
+            DOMPurify.sanitize(marked.parse("{{ readme_text|escapejs }}"));
         document.querySelectorAll('#help_markdown pre code').forEach(block => {
             hljs.highlightElement(block);
+        });
+        // Relative image paths from README work on GitHub but not here:
+        // resolve them against the repository on raw.githubusercontent.com.
+        document.querySelectorAll('#help_markdown img').forEach(img => {
+            const src = img.getAttribute('src') || '';
+            if (src && !/^(https?:)?\/\//.test(src)) {
+                img.setAttribute(
+                    'src',
+                    'https://raw.githubusercontent.com/EvgeniyUS/MemTree/master/' + src);
+            }
         });
     </script>
 {% endblock %}
