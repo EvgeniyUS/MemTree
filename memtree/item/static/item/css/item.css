@@ -117,6 +117,7 @@ li {
     text-overflow: ellipsis;
     white-space: nowrap;
     color: rgba(190, 130, 70, 0.9);
+    cursor: pointer;
 }
 
 #editor_actions {

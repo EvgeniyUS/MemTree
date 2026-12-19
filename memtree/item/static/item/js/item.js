@@ -12,6 +12,7 @@ let EDITOR_PARENT = null;
 let EDITOR_INCOMING_TEXT = null;
 let EDITOR_MDE = null;
 let EDITOR_MODE = null;
+const EMBED_CACHE = {};
 
 function connect() {
     "use strict";
@@ -45,6 +46,7 @@ function connect() {
             if (item) {
                 item.remove();
             }
+            refreshEmbeds(data.id, null);
         } else {
             createOrUpdate(data);
         }
@@ -276,7 +278,7 @@ function createOrUpdate(data) {
     item.rawText = data.text;
     item.modified = data.modified;
     item.path = data.path;
-    item.text.innerHTML = renderMarkdown(data.text);
+    item.text.innerHTML = renderMarkdown(applyEmbeds(data.text));
 
     if (item.children_count > 0) {
         item.caret.style.display = 'inline-block';
@@ -298,6 +300,7 @@ function createOrUpdate(data) {
     }
 
     item.classList.remove('disabled');
+    refreshEmbeds(data.id, data.text);
     return item;
 }
 
@@ -380,6 +383,67 @@ function renderMarkdown(text) {
     return container.innerHTML;
 }
 
+function applyEmbeds(text) {
+    "use strict";
+    const missing = new Set();
+    const result = text.replace(/\{\{([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\}\}/g, function (marker, id) {
+        if (id in EMBED_CACHE) {
+            const cached = EMBED_CACHE[id];
+            return cached === null ? marker : cached;
+        }
+        missing.add(id);
+        return marker;
+    });
+    for (const id of missing) {
+        embedFetch(id);
+    }
+    return result;
+}
+
+function embedFetch(id) {
+    "use strict";
+    EMBED_CACHE[id] = null;
+    fetch(`api/items/${id}/`, {
+        method: 'GET',
+        headers: {
+            'X-CSRFToken': csrftoken,
+        }
+    })
+    .then(async response => {
+        if (response.ok) {
+            return response.json();
+        }
+        const errorMessage = await response.text();
+        const error = new Error(errorMessage);
+        error.status = response.status;
+        throw error;
+    })
+    .then(data => {
+        refreshEmbeds(id, data.text);
+    })
+    .catch(error => {
+        if (error.status === 404) {
+            refreshEmbeds(id, `~~${id}~~`);
+        }
+    });
+}
+
+function refreshEmbeds(id, text) {
+    "use strict";
+    if (!id) return;
+    if (text === null || text === undefined) {
+        delete EMBED_CACHE[id];
+    } else {
+        EMBED_CACHE[id] = text;
+    }
+    const marker = `{{${id}}}`;
+    for (const item of document.querySelectorAll('.item')) {
+        if (item.rawText && item.rawText.includes(marker)) {
+            item.text.innerHTML = renderMarkdown(applyEmbeds(item.rawText));
+        }
+    }
+}
+
 function buildEditor() {
     "use strict";
     const overlay = document.createElement('div');
@@ -427,6 +491,19 @@ function buildEditor() {
     }
     document.addEventListener('touchstart', editorTouchStart, {passive: true});
     document.addEventListener('touchmove', editorTouchMove, {passive: false});
+    const editor_title = overlay.querySelector('#editor_title');
+    editor_title.addEventListener('click', function () {
+        "use strict";
+        if (EDITOR_ITEM_ID === null) return;
+        navigator.clipboard.writeText(EDITOR_ITEM_ID).then(function () {
+            editor_title.innerHTML = 'copied!';
+            setTimeout(function () {
+                if (EDITOR_ITEM_ID !== null) {
+                    editor_title.innerHTML = EDITOR_ITEM_ID;
+                }
+            }, 1000);
+        }).catch(function () {});
+    });
 }
 
 function editorViewportFix() {
