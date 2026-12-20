@@ -1,6 +1,6 @@
 # MemTree
 
-<p text-align="center">
+<p align="center">
   <img src="docs/screenshots/main.png" width="32%" alt="MemTree tree view with selection">
   <img src="docs/screenshots/editor.png" width="32%" alt="MemTree fullscreen Markdown editor">
   <img src="docs/screenshots/embed.png" width="32%" alt="Embedding a note by its uuid">
@@ -139,6 +139,10 @@ The REST API is authenticated with JWT: `POST /api/token/` with
 | GET | `/api/items/{id}/tree/` | the subtree under a note |
 
 </details>
+
+## License
+
+Released under the MIT License.
 
 ## Feedback
 
