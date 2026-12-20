@@ -51,3 +51,40 @@ ul {
 #search_input::placeholder {
     color: rgba(255,255,255,0.4);
 }
+
+/* dropdown menus (user menu and Action menu) */
+.dropdown-menu.dropdown-menu-dark {
+    background: rgba(0, 0, 0, 0.3);
+    border: unset;
+}
+.dropdown-menu.dropdown-menu-dark .dropdown-item:hover,
+.dropdown-menu.dropdown-menu-dark .dropdown-item:focus {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.header_blur,
+.footer_blur,
+.dropdown-menu.dropdown-menu-dark {
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+}
+
+/* backing layers under the header/footer: blur there, not on the panels
+   themselves, so the dropdown menus inside them can blur too */
+.header_blur {
+    position: fixed;
+    top: 0;
+    width: 100%;
+    height: 58px;
+    z-index: 9;
+    pointer-events: none;
+}
+
+.footer_blur {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    height: 58px;
+    z-index: 9;
+    pointer-events: none;
+}

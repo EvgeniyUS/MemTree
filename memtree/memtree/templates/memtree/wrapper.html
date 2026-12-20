@@ -33,6 +33,8 @@
 
 <body id="body">
 
+    <div class="header_blur"></div>
+
     <div class="header">
         {% if user.username %}
             <script type="text/javascript">
@@ -78,6 +80,8 @@
         {% block content %}
         {% endblock %}
     </div>
+
+    <div class="footer_blur"></div>
 
     <div class="footer" id="footer">
         {% block footer_content %}
