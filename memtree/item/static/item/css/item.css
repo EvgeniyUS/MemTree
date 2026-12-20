@@ -52,11 +52,12 @@ li {
 .text pre {
     margin: 5px 0;
     padding: 5px 8px;
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(0, 0, 0, 0.1);
     border-radius: 0.25rem;
     overflow-x: auto;
 }
 .text code {
+    background: rgba(0, 0, 0, 0.2);
     color: rgba(255, 255, 255, 0.9);
 }
 .text a {
@@ -85,7 +86,7 @@ li {
     box-sizing: border-box;
     overflow: hidden;
     overscroll-behavior: contain;
-    background: rgba(0, 0, 0, 0.9);
+    background: rgba(0, 0, 0, 0.8);
     z-index: 1050;
 }
 
