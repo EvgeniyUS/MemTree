@@ -8,12 +8,12 @@ li {
 }
 
 .caret {
-    color: black;
+    color: dimgray;
     font-size: 28px;
     cursor: pointer;
     user-select: none;
     margin-left: 10px;
-    vertical-align: middle;
+    vertical-align: bottom;
 }
 
 .counter {
@@ -42,12 +42,6 @@ li {
 }
 .text p {
     margin: 0;
-}
-.text ul {
-    padding-left: 0rem;
-}
-.text ol {
-    padding-left: 2rem;
 }
 .text pre {
     margin: 5px 0;
@@ -88,8 +82,8 @@ li {
     overscroll-behavior: contain;
     background: rgba(0, 0, 0, 0.8);
     z-index: 1050;
-    -webkit-backdrop-filter: blur(3px);
-    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
 }
 
 #editor_container {

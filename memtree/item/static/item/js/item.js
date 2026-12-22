@@ -204,13 +204,13 @@ function bordersUpdate() {
     for (const item of document.getElementsByClassName('item')) {
         if (item.id === SELECTED_ITEM_ID) {
             item.text.style.border = "1px solid rgba(155, 255, 155, 0.5)";
-            item.ul.className = null;
+            item.ul.classList.remove("disabled");
         } else if (CHECKED_ITEMS_IDS.includes(item.id)) {
             item.text.style.border = "1px solid rgba(255, 211, 0, 0.7)";
-            item.ul.className = "disabled";
+            item.ul.classList.add("disabled");
         } else {
             item.text.style.border = "1px solid rgba(0, 0, 0, 0.8)";
-            item.ul.className = null;
+            item.ul.classList.remove("disabled");
         }
     }
 }
@@ -242,10 +242,11 @@ function createOrUpdate(data) {
             "onclick": "selection(this.parentNode.id)",
         });
 
-        item.ul = document.createElement('ul');
-
         item.counter = document.createElement('sup');
         item.counter.setAttribute('class', 'counter');
+
+        item.ul = document.createElement('ul');
+        item.ul.setAttribute('class', 'tree_ul');
 
         item.appendChild(item.caret);
         item.appendChild(item.text);

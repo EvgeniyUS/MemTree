@@ -2,10 +2,10 @@ body {
     overflow-anchor: none !important;
     margin: 0px;
     color: rgba(255, 255, 255, 0.8);
-    background: rgba(0, 0, 0, 0.8);
+    background: rgb(30, 30, 30);
 }
 
-ul {
+.tree_ul {
     list-style: none;
 }
 
@@ -65,8 +65,8 @@ ul {
 .header_blur,
 .footer_blur,
 .dropdown-menu.dropdown-menu-dark {
-    -webkit-backdrop-filter: blur(3px);
-    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
 }
 
 /* backing layers under the header/footer: blur there, not on the panels

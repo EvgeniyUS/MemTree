@@ -33,7 +33,9 @@
 
 <body id="body">
 
-    <div class="header_blur"></div>
+    {% if user.username %}
+        <div class="header_blur"></div>
+    {% endif %}
 
     <div class="header">
         {% if user.username %}
@@ -81,7 +83,9 @@
         {% endblock %}
     </div>
 
-    <div class="footer_blur"></div>
+    {% if user.username %}
+        <div class="footer_blur"></div>
+    {% endif %}
 
     <div class="footer" id="footer">
         {% block footer_content %}
