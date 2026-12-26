@@ -24,13 +24,20 @@ server {
     ssl_certificate_key {{ key_path if letsencrypt_cert.stat.exists else selfsigned_key_path }};
 
     location = /favicon.ico { access_log off; log_not_found off; }
-    location ^~ /static {
-        alias {{ static_root }};
+    # location ^~ /static {
+    #     alias {{ static_root }};
+    # }
+    location /static/ {
+        alias {{ static_root }}/frontend/;
     }
 
-    location / {
+    location /api/ {
         include proxy_params;
         proxy_pass http://channels-backend;
+    }
+    location / {
+        root {{ static_root }}/frontend/;
+        try_files $uri /index.html;   # все пути → index.html (SPA)
     }
     location /ws/ {
         proxy_pass http://channels-backend;

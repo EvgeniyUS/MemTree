@@ -97,7 +97,7 @@ Configure the token and `AGE_RECIPIENT` in `/etc/memtree/backup.env` (see
 
 ## Development
 
-Redis on `localhost:6379` is expected (see `memtree/memtree/settings.py`).
+Redis on `localhost:6379` is expected (see `backend/memtree/settings.py`).
 
 ```
 cd memtree
