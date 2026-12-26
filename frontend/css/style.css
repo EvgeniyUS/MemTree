@@ -1,0 +1,237 @@
+/* ============ base (dark theme, same palette as the classic UI) ============ */
+body {
+    overflow-anchor: none !important;
+    margin: 0;
+    color: rgba(255, 255, 255, 0.8);
+    background: rgb(30, 30, 30);
+}
+
+.tree_ul {
+    list-style: none;
+}
+
+/* grayed out while the WebSocket is down */
+.disabled {
+    pointer-events: none;
+    opacity: 0.5;
+}
+
+/* ============ header: search + user menu ============ */
+.header {
+    position: fixed;
+    top: 0;
+    width: 100%;
+    background: rgba(0, 0, 0, 0.3);
+    z-index: 10;
+}
+
+.content {
+    margin-top: 60px;
+    margin-bottom: 60px;
+}
+
+#search_input {
+    outline: none !important;
+    color: rgba(255, 255, 255, 0.8);
+    background: transparent;
+    border: none;
+}
+
+#search_input::placeholder {
+    color: rgba(255, 255, 255, 0.4);
+}
+
+/* ============ footer: action buttons ============ */
+.footer {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    background: rgba(0, 0, 0, 0.3);
+    z-index: 10;
+}
+
+.buttons {
+    display: flex;
+    justify-content: space-between;
+    margin: 10px 20px;
+}
+
+/* ============ dropdown menus (user menu and Action menu) ============ */
+.dropdown-menu.dropdown-menu-dark {
+    background: rgba(0, 0, 0, 0.3);
+    border: unset;
+}
+
+.dropdown-menu.dropdown-menu-dark .dropdown-item:hover,
+.dropdown-menu.dropdown-menu-dark .dropdown-item:focus {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+/* ============ notes tree ============ */
+li {
+    white-space: nowrap;
+}
+
+#root_ul {
+    margin: 0;
+    padding: 0;
+}
+
+.caret {
+    color: dimgray;
+    font-size: 28px;
+    cursor: pointer;
+    user-select: none;
+    margin-left: 10px;
+    vertical-align: bottom;
+}
+
+.counter {
+    font-weight: bold;
+    user-select: none;
+    color: dimgray;
+    margin-right: 10px;
+}
+
+.text {
+    display: inline-block;
+    border: 1px solid rgba(0, 0, 0, 0.8);
+    border-radius: 0.375rem;
+    padding: 2px 10px;
+    background: transparent;
+    vertical-align: middle;
+    margin: 5px 10px;
+    white-space: nowrap;
+    /* empty note */
+    min-height: 1.4em;
+}
+
+.text img {
+    max-width: 100%;
+    height: auto;
+}
+.text p {
+    margin: 0;
+}
+.text pre {
+    margin: 5px 0;
+    padding: 5px 8px;
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 0.25rem;
+    overflow-x: auto;
+}
+.text code {
+    background: rgba(0, 0, 0, 0.2);
+    color: rgba(255, 255, 255, 0.9);
+}
+.text a {
+    color: rgb(100, 160, 255);
+}
+.text blockquote {
+    border-left: 3px solid rgba(255, 255, 255, 0.3);
+    margin: 5px 0;
+    padding-left: 8px;
+}
+.text pre code.hljs {
+    padding: 0;
+    background: transparent;
+}
+
+/* ============ editor overlay (plain textarea for now) ============ */
+#editor_overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    padding: 10px;
+    box-sizing: border-box;
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: rgba(0, 0, 0, 0.8);
+    z-index: 1050;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+
+#editor_container {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    gap: 8px;
+}
+
+#editor_toolbar {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 4px;
+}
+
+#editor_title {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: rgba(190, 130, 70, 0.9);
+    cursor: pointer;
+}
+
+#editor_actions {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+#editor_banner {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 5px 10px;
+    border: 1px solid rgba(255, 211, 0, 0.7);
+    border-radius: 0.375rem;
+    color: rgba(255, 211, 0, 0.9);
+}
+
+#editor_banner[hidden] { display: none; }
+#editor_banner span:first-child { flex-grow: 1; }
+
+#editor_textarea {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    box-sizing: border-box;
+    resize: none;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.8);
+    font: 15px monospace;
+    line-height: 1.4;
+    overflow: auto;
+}
+
+/* ============ error toast ============ */
+#error_toast {
+    position: fixed;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1100;
+    display: none;
+    max-width: 90%;
+    padding: 8px 14px;
+    border: 1px solid rgba(255, 80, 80, 0.8);
+    border-radius: 0.375rem;
+    background: rgba(60, 10, 10, 0.9);
+    color: rgba(255, 180, 180, 1);
+    white-space: pre-wrap;
+}

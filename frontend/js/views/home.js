@@ -1,6 +1,135 @@
+// Main view: header (search + menu), the notes tree, footer (Add / Edit / Action).
+// Starts the WebSocket; all tree mutations come from the server through WS events.
+import { state } from '../state.js';
+import { listItems, searchItems, deleteItem, deleteChildren, bulkDelete, bulkMove, moveChildren, apiLogout } from '../api.js';
+import { handleMessage, clearSelection, buttonsUpdate, searchHighlight, clearSearchHighlight } from '../tree.js';
+import { openEditor, openCreateEditor } from '../editor.js';
+import { connectWS, closeWS } from '../ws.js';
+import { errorAlert } from '../ui.js';
+
 export function renderHome(app) {
   app.innerHTML = `
-    <form id="login-form">
-      <h2>Home</h2>
-    </form>`;
+    <div class="header">
+      <div class="buttons">
+        <input id="search_input" class="form-control" placeholder="Search" type="search">
+        <sup id="search_counter" class="badge text-success user-select-none"></sup>
+        <div class="btn-group">
+          <button type="button" class="btn btn-outline-secondary dropdown-toggle"
+                  data-bs-toggle="dropdown" aria-expanded="false" id="menu_button">Menu</button>
+          <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+            <a class="dropdown-item" style="cursor: pointer" id="menu_reload">Home</a>
+            <hr class="dropdown-divider">
+            <a class="dropdown-item" style="cursor: pointer" id="menu_logout">Log Out</a>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+      <ul id="root_ul" class="tree_ul"></ul>
+    </div>
+
+    <div class="footer">
+      <div class="buttons">
+        <button id="add_button" class="btn btn-success" title="Add to selected item">Add</button>
+        <button id="edit_button" type="button" class="btn btn-primary" title="Edit selected item" disabled>Edit</button>
+        <div class="btn-group">
+          <button type="button" class="btn btn-warning dropdown-toggle"
+                  data-bs-toggle="dropdown" aria-expanded="false" id="action_button" disabled>Action</button>
+          <span class="z-3 position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger user-select-none"
+                id="checked_counter"></span>
+          <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+            <a class="dropdown-item" style="cursor: pointer; color: red" id="action_delete">Delete</a>
+            <a class="dropdown-item" style="cursor: pointer; color: red" id="action_delete_nested">Delete nested</a>
+            <hr class="dropdown-divider">
+            <a class="dropdown-item" style="cursor: pointer" id="action_move">Move</a>
+            <a class="dropdown-item" style="cursor: pointer" id="action_move_nested">Move nested</a>
+            <hr class="dropdown-divider">
+            <a class="dropdown-item" style="cursor: pointer" id="action_clear">Clear selection</a>
+          </ul>
+        </div>
+      </div>
+    </div>`;
+
+  const rootUl = document.getElementById('root_ul');
+  rootUl.innerHTML = '';
+
+  // ---- WebSocket: the server is the only source of tree changes ----
+  connectWS(handleMessage, async () => {
+    try {
+      const data = await listItems(null);
+      for (const itemData of data) handleMessage(itemData);
+      buttonsUpdate();
+    } catch (error) {
+      errorAlert(error);
+    }
+  });
+
+  // ---- search in the header (as in the classic UI: on change) ----
+  const searchInput = document.getElementById('search_input');
+  searchInput.addEventListener('change', async () => {
+    const value = searchInput.value;
+    try {
+      if (value) {
+        searchHighlight(await searchItems(value));
+      } else {
+        clearSearchHighlight();
+      }
+    } catch (error) {
+      errorAlert(error);
+    }
+  });
+
+  // ---- user menu ----
+  document.getElementById('menu_reload').addEventListener('click', () => location.reload());
+  document.getElementById('menu_logout').addEventListener('click', async () => {
+    if (!window.confirm('Are you sure you want to log out?')) return;
+    closeWS();
+    await apiLogout();
+    history.replaceState({}, '', '/login');
+    (await import('../router.js')).router();
+  });
+
+  // ---- footer buttons ----
+  document.getElementById('add_button').addEventListener('click', () => {
+    hideDropdowns();
+    openCreateEditor(state.selectedId);
+  });
+  document.getElementById('edit_button').addEventListener('click', () => {
+    hideDropdowns();
+    if (state.selectedId) openEditor(state.selectedId);
+  });
+
+  const confirmOr = (text, action) => {
+    if (state.checkedIds.length === 0) return;
+    if (!window.confirm(text)) return;
+    hideDropdowns();
+    for (const id of state.checkedIds) action(id);
+    state.checkedIds = [];
+    buttonsUpdate();
+  };
+
+  document.getElementById('action_delete').addEventListener('click', () =>
+    confirmOr(`Delete all selected (${state.checkedIds.length}) elements?`, () => bulkDelete(state.checkedIds).catch(errorAlert)));
+  document.getElementById('action_delete_nested').addEventListener('click', () =>
+    confirmOr(`Delete all children from selected (${state.checkedIds.length}) elements?`, (id) => deleteChildren(id).catch(errorAlert)));
+  document.getElementById('action_move').addEventListener('click', () => {
+    if (state.checkedIds.length === 0) return;
+    hideDropdowns();
+    bulkMove({parent: state.selectedId, itemsIds: state.checkedIds}).catch(errorAlert);
+    state.checkedIds = [];
+    buttonsUpdate();
+  });
+  document.getElementById('action_move_nested').addEventListener('click', () =>
+    confirmOr(`Move all children of selected (${state.checkedIds.length}) elements?`, (id) => moveChildren(id, state.selectedId).catch(errorAlert)));
+  document.getElementById('action_clear').addEventListener('click', clearSelection);
+}
+
+function hideDropdowns() {
+  if (window.bootstrap) {
+    for (const toggle of document.querySelectorAll('.dropdown-toggle')) {
+      const dd = bootstrap.Dropdown.getInstance(toggle);
+      if (dd) dd.hide();
+    }
+  }
 }

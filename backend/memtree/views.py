@@ -145,6 +145,7 @@ def api_logout(request):
             RefreshToken(refresh_cookie).blacklist()
         except TokenError:
             pass
+    _logout(request)  # drop the Django session as well
     response = JsonResponse({'detail': 'logged out'})
     clear_auth_cookies(response)
     return response

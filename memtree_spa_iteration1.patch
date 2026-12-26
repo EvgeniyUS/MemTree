@@ -1,0 +1,1081 @@
+diff --git a/backend/memtree/views.py b/backend/memtree/views.py
+index b325857..0a9228e 100644
+--- a/backend/memtree/views.py
++++ b/backend/memtree/views.py
+@@ -145,6 +145,7 @@ def api_logout(request):
+             RefreshToken(refresh_cookie).blacklist()
+         except TokenError:
+             pass
++    _logout(request)  # drop the Django session as well
+     response = JsonResponse({'detail': 'logged out'})
+     clear_auth_cookies(response)
+     return response
+diff --git a/frontend/css/style.css b/frontend/css/style.css
+index e69de29..0a82dc7 100644
+--- a/frontend/css/style.css
++++ b/frontend/css/style.css
+@@ -0,0 +1,237 @@
++/* ============ base (dark theme, same palette as the classic UI) ============ */
++body {
++    overflow-anchor: none !important;
++    margin: 0;
++    color: rgba(255, 255, 255, 0.8);
++    background: rgb(30, 30, 30);
++}
++
++.tree_ul {
++    list-style: none;
++}
++
++/* grayed out while the WebSocket is down */
++.disabled {
++    pointer-events: none;
++    opacity: 0.5;
++}
++
++/* ============ header: search + user menu ============ */
++.header {
++    position: fixed;
++    top: 0;
++    width: 100%;
++    background: rgba(0, 0, 0, 0.3);
++    z-index: 10;
++}
++
++.content {
++    margin-top: 60px;
++    margin-bottom: 60px;
++}
++
++#search_input {
++    outline: none !important;
++    color: rgba(255, 255, 255, 0.8);
++    background: transparent;
++    border: none;
++}
++
++#search_input::placeholder {
++    color: rgba(255, 255, 255, 0.4);
++}
++
++/* ============ footer: action buttons ============ */
++.footer {
++    position: fixed;
++    bottom: 0;
++    width: 100%;
++    background: rgba(0, 0, 0, 0.3);
++    z-index: 10;
++}
++
++.buttons {
++    display: flex;
++    justify-content: space-between;
++    margin: 10px 20px;
++}
++
++/* ============ dropdown menus (user menu and Action menu) ============ */
++.dropdown-menu.dropdown-menu-dark {
++    background: rgba(0, 0, 0, 0.3);
++    border: unset;
++}
++
++.dropdown-menu.dropdown-menu-dark .dropdown-item:hover,
++.dropdown-menu.dropdown-menu-dark .dropdown-item:focus {
++    background: rgba(255, 255, 255, 0.1);
++}
++
++/* ============ notes tree ============ */
++li {
++    white-space: nowrap;
++}
++
++#root_ul {
++    margin: 0;
++    padding: 0;
++}
++
++.caret {
++    color: dimgray;
++    font-size: 28px;
++    cursor: pointer;
++    user-select: none;
++    margin-left: 10px;
++    vertical-align: bottom;
++}
++
++.counter {
++    font-weight: bold;
++    user-select: none;
++    color: dimgray;
++    margin-right: 10px;
++}
++
++.text {
++    display: inline-block;
++    border: 1px solid rgba(0, 0, 0, 0.8);
++    border-radius: 0.375rem;
++    padding: 2px 10px;
++    background: transparent;
++    vertical-align: middle;
++    margin: 5px 10px;
++    white-space: nowrap;
++    /* empty note */
++    min-height: 1.4em;
++}
++
++.text img {
++    max-width: 100%;
++    height: auto;
++}
++.text p {
++    margin: 0;
++}
++.text pre {
++    margin: 5px 0;
++    padding: 5px 8px;
++    background: rgba(0, 0, 0, 0.1);
++    border-radius: 0.25rem;
++    overflow-x: auto;
++}
++.text code {
++    background: rgba(0, 0, 0, 0.2);
++    color: rgba(255, 255, 255, 0.9);
++}
++.text a {
++    color: rgb(100, 160, 255);
++}
++.text blockquote {
++    border-left: 3px solid rgba(255, 255, 255, 0.3);
++    margin: 5px 0;
++    padding-left: 8px;
++}
++.text pre code.hljs {
++    padding: 0;
++    background: transparent;
++}
++
++/* ============ editor overlay (plain textarea for now) ============ */
++#editor_overlay {
++    display: none;
++    position: fixed;
++    top: 0;
++    left: 0;
++    width: 100%;
++    height: 100%;
++    padding: 10px;
++    box-sizing: border-box;
++    overflow: hidden;
++    overscroll-behavior: contain;
++    background: rgba(0, 0, 0, 0.8);
++    z-index: 1050;
++    -webkit-backdrop-filter: blur(10px);
++    backdrop-filter: blur(10px);
++}
++
++#editor_container {
++    display: flex;
++    flex-direction: column;
++    width: 100%;
++    height: 100%;
++    gap: 8px;
++}
++
++#editor_toolbar {
++    display: flex;
++    flex-wrap: nowrap;
++    justify-content: space-between;
++    align-items: center;
++    gap: 10px;
++    flex-shrink: 0;
++    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
++    padding-bottom: 4px;
++}
++
++#editor_title {
++    flex: 0 1 auto;
++    min-width: 0;
++    overflow: hidden;
++    text-overflow: ellipsis;
++    white-space: nowrap;
++    color: rgba(190, 130, 70, 0.9);
++    cursor: pointer;
++}
++
++#editor_actions {
++    flex: 0 0 auto;
++    white-space: nowrap;
++}
++
++#editor_banner {
++    flex-shrink: 0;
++    display: flex;
++    align-items: center;
++    flex-wrap: wrap;
++    gap: 8px;
++    padding: 5px 10px;
++    border: 1px solid rgba(255, 211, 0, 0.7);
++    border-radius: 0.375rem;
++    color: rgba(255, 211, 0, 0.9);
++}
++
++#editor_banner[hidden] { display: none; }
++#editor_banner span:first-child { flex-grow: 1; }
++
++#editor_textarea {
++    flex: 1 1 auto;
++    min-height: 0;
++    width: 100%;
++    box-sizing: border-box;
++    resize: none;
++    border: none;
++    outline: none;
++    background: transparent;
++    color: rgba(255, 255, 255, 0.8);
++    font: 15px monospace;
++    line-height: 1.4;
++    overflow: auto;
++}
++
++/* ============ error toast ============ */
++#error_toast {
++    position: fixed;
++    top: 10px;
++    left: 50%;
++    transform: translateX(-50%);
++    z-index: 1100;
++    display: none;
++    max-width: 90%;
++    padding: 8px 14px;
++    border: 1px solid rgba(255, 80, 80, 0.8);
++    border-radius: 0.375rem;
++    background: rgba(60, 10, 10, 0.9);
++    color: rgba(255, 180, 180, 1);
++    white-space: pre-wrap;
++}
+diff --git a/frontend/index.html b/frontend/index.html
+index 811f302..4dce0d6 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -1,5 +1,5 @@
+ <!DOCTYPE html>
+-<html lang="ru">
++<html lang="en">
+ <head>
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+@@ -10,10 +10,19 @@
+   <link rel="mask-icon" href="/static/img/safari-pinned-tab.svg" color="#007bff">
+   <link rel="manifest" href="/static/img/manifest.json">
+   <title>MemTree</title>
++
++  <!-- CDN: bootstrap gives default buttons and dropdown menus, the rest renders markdown -->
++  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
++  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/styles/atom-one-dark.min.css">
++  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
++  <script src="https://cdn.jsdelivr.net/npm/marked@18.4.2/lib/marked.umd.js"></script>
++  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js"></script>
++  <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/highlight.min.js"></script>
++
+   <link rel="stylesheet" href="/static/css/style.css">
+ </head>
+-<body>
+-  <div id="app">Загрузка…</div>
++<body id="body">
++  <div id="app"></div>
+   <script type="module" src="/static/js/app.js"></script>
+ </body>
+ </html>
+diff --git a/frontend/js/api.js b/frontend/js/api.js
+index 08a25a9..93f4023 100644
+--- a/frontend/js/api.js
++++ b/frontend/js/api.js
+@@ -1,3 +1,6 @@
++// HTTP layer. Access token lives in memory only; refresh token arrives in an httpOnly cookie
++// (set by the backend on login/refresh). CSRF token is re-read from the cookie before every
++// mutation, because the backend rotates it together with the session.
+ let accessToken = null;
+ 
+ export function getAccessToken() {
+@@ -11,7 +14,7 @@ function getCsrf() {
+ 
+ async function raw(path, options) {
+   const headers = {
+-    ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
++    ...(accessToken ? {Authorization: `Bearer ${accessToken}`} : {}),
+     ...options.headers,
+   };
+   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+@@ -24,6 +27,10 @@ async function raw(path, options) {
+ }
+ 
+ export async function refreshAccess() {
++  if (!document.cookie.includes('mt_refresh')) {
++    accessToken = null;
++    return null;
++  }
+   const res = await raw('/token/refresh/', {method: 'POST', body: {}});
+   if (!res.ok) {
+     accessToken = null;
+@@ -34,6 +41,7 @@ export async function refreshAccess() {
+   return accessToken;
+ }
+ 
++// Single request wrapper: silently refreshes the access token once on 401.
+ export async function api(path, options = {}) {
+   if (!accessToken) await refreshAccess();
+   const res = await raw(path, options);
+@@ -51,10 +59,29 @@ export async function login(username, password) {
+   return true;
+ }
+ 
+-export async function logout() {
++// Logs out: blacklists the refresh token server-side and clears cookies.
++export async function apiLogout() {
+   accessToken = null;
+   try {
+     await raw('/logout/', {method: 'POST'});
+   } catch {}
+-  location.replace('/login');
+ }
++
++// Helpers shared by all CRUD calls: parse JSON, throw readable errors on failure.
++export async function json(res) {
++  if (!res.ok) throw new Error(await res.text());
++  return res.json();
++}
++
++// Items CRUD. Mutations are asynchronous on the backend (Celery), so responses
++// carry no object: the frontend learns about changes through WebSocket events.
++export const listItems = (parentId) => api(`/items/?parent=${parentId}`, {method: 'GET'}).then(json);
++export const searchItems = (term) => api(`/items/?search=${encodeURIComponent(term)}`, {method: 'GET'}).then(json);
++export const retrieveItem = (id) => api(`/items/${id}/`, {method: 'GET'}).then(json);
++export const createItem = (data) => api('/items/', {method: 'POST', body: data});
++export const updateItem = (id, data) => api(`/items/${id}/`, {method: 'PUT', body: data});
++export const deleteItem = (id) => api(`/items/${id}/`, {method: 'DELETE'});
++export const bulkDelete = (itemsIds) => api('/items/bulk-delete/', {method: 'DELETE', body: {items_ids: itemsIds}});
++export const deleteChildren = (id) => api(`/items/${id}/delete-children/`, {method: 'DELETE'});
++export const bulkMove = ({parent, itemsIds}) => api('/items/bulk-move/', {method: 'PUT', body: {parent: parent, items_ids: itemsIds}});
++export const moveChildren = (id, parent) => api(`/items/${id}/move-children/`, {method: 'PUT', body: {parent: parent}});
+diff --git a/frontend/js/app.js b/frontend/js/app.js
+index 258c080..3f72500 100644
+--- a/frontend/js/app.js
++++ b/frontend/js/app.js
+@@ -1,17 +1,14 @@
++// Entry point: read the CSRF cookie, silently restore the session, route to /home or /login.
+ import { router } from './router.js';
+-import { connectWS } from './ws.js';
+ import { refreshAccess } from './api.js';
+ 
+ window.addEventListener('popstate', router);
+ 
+-// CSRF cookie is required for every mutation through the cookie auth
++// CSRF cookie is required for mutations through the cookie auth
+ await fetch('/api/csrf/');
+ 
+ if (await refreshAccess()) {
+   history.replaceState({}, '', '/home');
+-  connectWS(() => {
+-    // обработчик сообщений появится по мере роста view-слоя
+-  });
+ } else {
+   history.replaceState({}, '', '/login');
+ }
+diff --git a/frontend/js/editor.js b/frontend/js/editor.js
+new file mode 100644
+index 0000000..448ea60
+--- /dev/null
++++ b/frontend/js/editor.js
+@@ -0,0 +1,184 @@
++// Note editor. Iteration 1: a plain textarea with Save / Save&Close / Cancel and the
++// version-conflict banner. Iteration 2 will swap the textarea for EasyMDE, the rest stays.
++import { state } from './state.js';
++import { createItem, updateItem } from './api.js';
++import { errorAlert } from './ui.js';
++
++let EDITOR_ITEM_ID = null;
++let EDITOR_ORIGINAL_TEXT = null;
++let EDITOR_MODIFIED = null;
++let EDITOR_PARENT = null;
++let EDITOR_INCOMING_TEXT = null;
++let EDITOR_MODE = null;
++
++export function buildEditor() {
++  const overlay = document.createElement('div');
++  overlay.id = 'editor_overlay';
++  overlay.innerHTML = `
++    <div id="editor_container">
++      <div id="editor_banner" hidden>
++        <span>Item was changed in another session.</span>
++        <button type="button" class="btn btn-success btn-sm" id="editor_reload">Load actual version</button>
++        <button type="button" class="btn btn-warning btn-sm" id="editor_save_new">Save mine as new item</button>
++        <button type="button" class="btn btn-outline-secondary btn-sm" id="editor_dismiss">Dismiss</button>
++      </div>
++      <div id="editor_toolbar">
++        <span id="editor_title"></span>
++        <span id="editor_actions">
++          <button type="button" class="btn btn-outline-success btn-sm" id="editor_save">Save</button>
++          <button type="button" class="btn btn-success btn-sm" id="editor_save_close">Save &amp; Close</button>
++          <button type="button" class="btn btn-info btn-sm" id="editor_cancel">Cancel</button>
++        </span>
++      </div>
++      <textarea id="editor_textarea"></textarea>
++    </div>`;
++  document.body.appendChild(overlay);
++
++  overlay.querySelector('#editor_save').addEventListener('click', () => saveEditor(true));
++  overlay.querySelector('#editor_save_close').addEventListener('click', () => saveEditor(false));
++  overlay.querySelector('#editor_cancel').addEventListener('click', closeEditor);
++  overlay.querySelector('#editor_reload').addEventListener('click', editorReloadIncoming);
++  overlay.querySelector('#editor_save_new').addEventListener('click', editorSaveAsNew);
++  overlay.querySelector('#editor_dismiss').addEventListener('click', hideEditorBanner);
++
++  document.addEventListener('keydown', (event) => {
++    if (event.key === 'Escape' && overlay.style.display !== 'none') {
++      if (EDITOR_INCOMING_TEXT !== null) hideEditorBanner();
++      else closeEditor();
++    }
++  });
++
++  const editorTitle = overlay.querySelector('#editor_title');
++  editorTitle.addEventListener('click', () => {
++    if (EDITOR_ITEM_ID === null) return;
++    navigator.clipboard.writeText(EDITOR_ITEM_ID).then(() => {
++      editorTitle.innerHTML = 'copied!';
++      setTimeout(() => {
++        if (EDITOR_ITEM_ID !== null) editorTitle.innerHTML = EDITOR_ITEM_ID;
++      }, 1000);
++    }).catch(() => {});
++  });
++}
++
++export function openEditor(itemId) {
++  const item = document.getElementById(itemId);
++  if (!item) return;
++  const data = state.items.get(itemId);
++  EDITOR_ITEM_ID = itemId;
++  EDITOR_ORIGINAL_TEXT = data.text;
++  EDITOR_MODIFIED = data.modified;
++  EDITOR_PARENT = data.parent;
++  EDITOR_INCOMING_TEXT = null;
++  EDITOR_MODE = 'edit';
++  if (!document.getElementById('editor_overlay')) buildEditor();
++  document.getElementById('editor_title').innerHTML = EDITOR_ITEM_ID;
++  document.getElementById('editor_textarea').value = EDITOR_ORIGINAL_TEXT;
++  document.getElementById('editor_overlay').style.display = 'flex';
++  document.getElementById('editor_textarea').focus();
++}
++
++export function openCreateEditor(parentId) {
++  EDITOR_MODE = 'create';
++  EDITOR_ITEM_ID = null;
++  EDITOR_ORIGINAL_TEXT = '';
++  EDITOR_MODIFIED = null;
++  EDITOR_PARENT = parentId;
++  EDITOR_INCOMING_TEXT = null;
++  if (!document.getElementById('editor_overlay')) buildEditor();
++  document.getElementById('editor_title').innerHTML = 'new item';
++  document.getElementById('editor_textarea').value = '';
++  document.getElementById('editor_overlay').style.display = 'flex';
++  document.getElementById('editor_textarea').focus();
++}
++
++export function closeEditor() {
++  const overlay = document.getElementById('editor_overlay');
++  if (overlay) overlay.style.display = 'none';
++  EDITOR_ITEM_ID = null;
++  EDITOR_ORIGINAL_TEXT = null;
++  EDITOR_MODIFIED = null;
++  EDITOR_PARENT = null;
++  EDITOR_INCOMING_TEXT = null;
++  EDITOR_MODE = null;
++  hideEditorBanner();
++}
++
++async function saveEditor(keepOpen) {
++  const textarea = document.getElementById('editor_textarea');
++  if (!textarea) return;
++  const text = textarea.value;
++  try {
++    if (EDITOR_MODE === 'create') {
++      await createItem({parent: EDITOR_PARENT, text: text});
++      closeEditor();
++      return;
++    }
++    if (EDITOR_ITEM_ID) {
++      await updateItem(EDITOR_ITEM_ID, {text: text});
++      EDITOR_ORIGINAL_TEXT = text; // echo of our own save
++      if (keepOpen) {
++        hideEditorBanner();
++        return;
++      }
++    }
++    closeEditor();
++  } catch (error) {
++    errorAlert(error);
++  }
++}
++
++// WS update of the note being edited (classic logic):
++// - if the user made no changes of their own, silently show the incoming version;
++// - otherwise raise the conflict banner.
++export function editorOnIncoming(data) {
++  const incoming = data.text;
++  if (incoming === EDITOR_ORIGINAL_TEXT) return;
++  const textarea = document.getElementById('editor_textarea');
++  if (textarea && textarea.value === EDITOR_ORIGINAL_TEXT) {
++    textarea.value = incoming;
++    EDITOR_ORIGINAL_TEXT = incoming;
++    EDITOR_MODIFIED = data.modified;
++    EDITOR_INCOMING_TEXT = null;
++    hideEditorBanner();
++    return;
++  }
++  EDITOR_INCOMING_TEXT = incoming;
++  EDITOR_MODIFIED = data.modified;
++  showEditorBanner();
++}
++
++function editorReloadIncoming() {
++  if (EDITOR_INCOMING_TEXT !== null) {
++    const textarea = document.getElementById('editor_textarea');
++    textarea.value = EDITOR_INCOMING_TEXT;
++    EDITOR_ORIGINAL_TEXT = EDITOR_INCOMING_TEXT;
++    EDITOR_INCOMING_TEXT = null;
++  }
++  hideEditorBanner();
++}
++
++function editorSaveAsNew() {
++  const textarea = document.getElementById('editor_textarea');
++  if (textarea) {
++    createItem({parent: EDITOR_PARENT, text: textarea.value}).catch(e => errorAlert(e));
++  }
++  closeEditor();
++}
++
++function showEditorBanner() {
++  const banner = document.getElementById('editor_banner');
++  if (banner) banner.hidden = false;
++}
++
++function hideEditorBanner() {
++  const banner = document.getElementById('editor_banner');
++  if (banner) {
++    banner.hidden = true;
++    EDITOR_INCOMING_TEXT = null;
++  }
++}
++
++// Called from tree.js createOrUpdate for the note currently open in the editor.
++export function maybeEditorIncoming(data) {
++  if (EDITOR_ITEM_ID === data.id && EDITOR_MODE === 'edit') editorOnIncoming(data);
++}
+diff --git a/frontend/js/markdown.js b/frontend/js/markdown.js
+new file mode 100644
+index 0000000..5e67947
+--- /dev/null
++++ b/frontend/js/markdown.js
+@@ -0,0 +1,9 @@
++// Markdown -> safe HTML for note .text blocks. Globals marked/DOMPurify/hljs come from index.html.
++export function renderMarkdown(text) {
++  const container = document.createElement('div');
++  container.innerHTML = DOMPurify.sanitize(marked.parse(text || '', {breaks: true, gfm: true}));
++  if (window.hljs) {
++    container.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
++  }
++  return container.innerHTML;
++}
+diff --git a/frontend/js/state.js b/frontend/js/state.js
+new file mode 100644
+index 0000000..0a10ea9
+--- /dev/null
++++ b/frontend/js/state.js
+@@ -0,0 +1,6 @@
++// Application state. Items are stored by id; DOM is (re)rendered from this data in tree.js.
++export const state = {
++  items: new Map(),   // id -> last known item object from the server
++  selectedId: null,   // selected item: green border, Add/Edit target it
++  checkedIds: [],     // checked items: yellow border, Action menu operates on them
++};
+diff --git a/frontend/js/tree.js b/frontend/js/tree.js
+new file mode 100644
+index 0000000..cbf01ef
+--- /dev/null
++++ b/frontend/js/tree.js
+@@ -0,0 +1,212 @@
++// Tree rendering. Mirrors the classic item.js logic:
++// - every WS event carries a full item object (+ signal field);
++// - children are loaded lazily: apiList(parent) after a note becomes unfolded;
++// - selection is one note (green border), checked is a set (yellow border);
++// - the DOM keeps references: item.ul (children list), item.text, item.caret.
++import { state } from './state.js';
++import { renderMarkdown } from './markdown.js';
++import { updateItem, listItems } from './api.js';
++import { errorAlert } from './ui.js';
++import { maybeEditorIncoming } from './editor.js';
++
++export function handleMessage(data) {
++  if (data.signal === 'deleted') {
++    removeItem(data.id);
++  } else {
++    createOrUpdate(data);
++  }
++}
++
++function setAttributes(element, attrs) {
++  for (const key in attrs) {
++    if (Object.prototype.hasOwnProperty.call(attrs, key)) {
++      element.setAttribute(key, attrs[key]);
++    }
++  }
++}
++
++function createOrUpdate(data) {
++  let item = document.getElementById(data.id);
++  if (!item) {
++    item = document.createElement('li');
++    setAttributes(item, {class: 'item', id: data.id});
++
++    item.caret = document.createElement('span');
++    item.caret.innerHTML = '>';
++    item.caret.className = 'caret';
++    item.caret.style.display = 'none';
++    item.caret.addEventListener('click', function () {
++      updateCollapsed(this.parentNode.id, !item.caret.collapsed);
++    });
++
++    item.text = document.createElement('div');
++    setAttributes(item.text, {class: 'text'});
++
++    item.counter = document.createElement('sup');
++    item.counter.className = 'counter';
++
++    item.ul = document.createElement('ul');
++    item.ul.className = 'tree_ul';
++
++    item.appendChild(item.caret);
++    item.appendChild(item.text);
++    item.appendChild(item.counter);
++    item.appendChild(item.ul);
++
++    item.text.addEventListener('click', () => selection(data.id));
++  }
++  state.items.set(data.id, data);
++
++  appendToParent(item, data);
++  item.caret.collapsed = data.collapsed;
++
++  const created = new Date(data.created).toLocaleString();
++  let modified = new Date(data.modified).toLocaleString();
++  if (created === modified) modified = '-';
++
++  item.text.setAttribute('title',
++    `id: ${data.id}\n` +
++    `path: ${data.path}\n` +
++    `created: ${created}\n` +
++    `modified: ${modified}\n` +
++    `length: ${data.length}\n` +
++    `rows: ${data.rows}\n` +
++    `cols: ${data.cols}\n` +
++    `alphabet: ${data.alphabet}`);
++
++  item.text.innerHTML = renderMarkdown(data.text);
++
++  if (data.children_count > 0) {
++    item.caret.style.display = 'inline-block';
++    item.counter.innerHTML = data.children_count;
++    if (item.caret.collapsed) {
++      item.caret.style.transform = 'rotate(0deg)';
++      item.ul.innerHTML = '';
++    } else {
++      item.caret.style.transform = 'rotate(90deg)';
++      loadChildren(data.id);
++    }
++  } else {
++    item.caret.style.display = 'none';
++    item.counter.innerHTML = '';
++  }
++
++  item.classList.remove('disabled');
++  maybeEditorIncoming(data);
++  return item;
++}
++
++function appendToParent(item, data) {
++  if (data.parent) {
++    const parent = document.getElementById(data.parent);
++    if (parent) {
++      if (parent.ul !== item.parentNode) parent.ul.appendChild(item);
++    } else {
++      item.remove();
++    }
++  } else {
++    const root = document.getElementById('root_ul');
++    if (root !== item.parentNode) root.appendChild(item);
++  }
++}
++
++export function removeItem(id) {
++  state.items.delete(id);
++  const item = document.getElementById(id);
++  if (item) item.remove();
++}
++
++// Lazy load of children once a note is shown unfolded.
++async function loadChildren(parentId) {
++  try {
++    const data = await listItems(parentId);
++    for (const itemData of data) createOrUpdate(itemData);
++    buttonsUpdate();
++  } catch (error) {
++    errorAlert(error);
++  }
++}
++
++function updateCollapsed(id, collapsed) {
++  updateItem(id, {collapsed: collapsed}).catch(error => errorAlert(error));
++}
++
++// Click on .text: one click toggles selection -> checked -> unchecks (classic behavior).
++export function selection(item_id) {
++  if (state.selectedId === item_id) {
++    state.selectedId = null;
++    state.checkedIds.push(item_id);
++  } else if (state.checkedIds.includes(item_id)) {
++    state.checkedIds = state.checkedIds.filter(val => val !== item_id);
++  } else {
++    state.selectedId = item_id;
++  }
++  buttonsUpdate();
++}
++
++export function clearSelection() {
++  hideDropdowns();
++  state.selectedId = null;
++  state.checkedIds = [];
++  buttonsUpdate();
++}
++
++export function buttonsUpdate() {
++  const editButton = document.getElementById('edit_button');
++  const actionButton = document.getElementById('action_button');
++  const checkedCounter = document.getElementById('checked_counter');
++  if (!editButton) return;
++  editButton.disabled = !state.selectedId;
++  actionButton.disabled = state.checkedIds.length === 0;
++  checkedCounter.innerHTML = state.checkedIds.length > 0 ? state.checkedIds.length : '';
++  bordersUpdate();
++}
++
++export function bordersUpdate() {
++  for (const item of document.getElementsByClassName('item')) {
++    if (item.id === state.selectedId) {
++      item.text.style.border = '1px solid rgba(155, 255, 155, 0.5)';
++      item.ul.classList.remove('disabled');
++    } else if (state.checkedIds.includes(item.id)) {
++      item.text.style.border = '1px solid rgba(255, 211, 0, 0.7)';
++      item.ul.classList.add('disabled');
++    } else {
++      item.text.style.border = '1px solid rgba(0, 0, 0, 0.8)';
++      item.ul.classList.remove('disabled');
++    }
++  }
++}
++
++export function searchHighlight(results) {
++  const counter = document.getElementById('search_counter');
++  const matched = new Set();
++  for (const itemData of results) {
++    for (const itemId of itemData.path_list) {
++      const item = document.getElementById(itemId);
++      if (item) {
++        item.text.style.background = 'rgba(155, 255, 155, 0.1)';
++        matched.add(itemId);
++      }
++    }
++  }
++  for (const item of document.getElementsByClassName('item')) {
++    if (!matched.has(item.id)) item.text.style.background = 'transparent';
++  }
++  counter.innerHTML = results.length > 0 ? results.length : '';
++}
++
++export function clearSearchHighlight() {
++  document.getElementById('search_counter').innerHTML = '';
++  for (const item of document.getElementsByClassName('item')) {
++    item.text.style.background = 'transparent';
++  }
++}
++
++function hideDropdowns() {
++  if (window.bootstrap) {
++    for (const toggle of document.querySelectorAll('.dropdown-toggle')) {
++      const dd = bootstrap.Dropdown.getInstance(toggle);
++      if (dd) dd.hide();
++    }
++  }
++}
+diff --git a/frontend/js/ui.js b/frontend/js/ui.js
+new file mode 100644
+index 0000000..3ccb58b
+--- /dev/null
++++ b/frontend/js/ui.js
+@@ -0,0 +1,12 @@
++// Error toast: a small red strip at the top, auto-hides after a few seconds.
++let timer = null;
++
++export function errorAlert(message) {
++  console.error(message);
++  const toast = document.getElementById('error_toast');
++  if (!toast) return;
++  toast.textContent = String(message).slice(0, 300);
++  toast.style.display = 'block';
++  if (timer) clearTimeout(timer);
++  timer = setTimeout(() => { toast.style.display = 'none'; }, 5000);
++}
+diff --git a/frontend/js/views/home.js b/frontend/js/views/home.js
+index e9f978b..b424e12 100644
+--- a/frontend/js/views/home.js
++++ b/frontend/js/views/home.js
+@@ -1,6 +1,135 @@
++// Main view: header (search + menu), the notes tree, footer (Add / Edit / Action).
++// Starts the WebSocket; all tree mutations come from the server through WS events.
++import { state } from '../state.js';
++import { listItems, searchItems, deleteItem, deleteChildren, bulkDelete, bulkMove, moveChildren, apiLogout } from '../api.js';
++import { handleMessage, clearSelection, buttonsUpdate, searchHighlight, clearSearchHighlight } from '../tree.js';
++import { openEditor, openCreateEditor } from '../editor.js';
++import { connectWS, closeWS } from '../ws.js';
++import { errorAlert } from '../ui.js';
++
+ export function renderHome(app) {
+   app.innerHTML = `
+-    <form id="login-form">
+-      <h2>Home</h2>
+-    </form>`;
+-}
+\ No newline at end of file
++    <div class="header">
++      <div class="buttons">
++        <input id="search_input" class="form-control" placeholder="Search" type="search">
++        <sup id="search_counter" class="badge text-success user-select-none"></sup>
++        <div class="btn-group">
++          <button type="button" class="btn btn-outline-secondary dropdown-toggle"
++                  data-bs-toggle="dropdown" aria-expanded="false" id="menu_button">Menu</button>
++          <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
++            <a class="dropdown-item" style="cursor: pointer" id="menu_reload">Home</a>
++            <hr class="dropdown-divider">
++            <a class="dropdown-item" style="cursor: pointer" id="menu_logout">Log Out</a>
++          </ul>
++        </div>
++      </div>
++    </div>
++
++    <div class="content">
++      <ul id="root_ul" class="tree_ul"></ul>
++    </div>
++
++    <div class="footer">
++      <div class="buttons">
++        <button id="add_button" class="btn btn-success" title="Add to selected item">Add</button>
++        <button id="edit_button" type="button" class="btn btn-primary" title="Edit selected item" disabled>Edit</button>
++        <div class="btn-group">
++          <button type="button" class="btn btn-warning dropdown-toggle"
++                  data-bs-toggle="dropdown" aria-expanded="false" id="action_button" disabled>Action</button>
++          <span class="z-3 position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger user-select-none"
++                id="checked_counter"></span>
++          <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
++            <a class="dropdown-item" style="cursor: pointer; color: red" id="action_delete">Delete</a>
++            <a class="dropdown-item" style="cursor: pointer; color: red" id="action_delete_nested">Delete nested</a>
++            <hr class="dropdown-divider">
++            <a class="dropdown-item" style="cursor: pointer" id="action_move">Move</a>
++            <a class="dropdown-item" style="cursor: pointer" id="action_move_nested">Move nested</a>
++            <hr class="dropdown-divider">
++            <a class="dropdown-item" style="cursor: pointer" id="action_clear">Clear selection</a>
++          </ul>
++        </div>
++      </div>
++    </div>`;
++
++  const rootUl = document.getElementById('root_ul');
++  rootUl.innerHTML = '';
++
++  // ---- WebSocket: the server is the only source of tree changes ----
++  connectWS(handleMessage, async () => {
++    try {
++      const data = await listItems(null);
++      for (const itemData of data) handleMessage(itemData);
++      buttonsUpdate();
++    } catch (error) {
++      errorAlert(error);
++    }
++  });
++
++  // ---- search in the header (as in the classic UI: on change) ----
++  const searchInput = document.getElementById('search_input');
++  searchInput.addEventListener('change', async () => {
++    const value = searchInput.value;
++    try {
++      if (value) {
++        searchHighlight(await searchItems(value));
++      } else {
++        clearSearchHighlight();
++      }
++    } catch (error) {
++      errorAlert(error);
++    }
++  });
++
++  // ---- user menu ----
++  document.getElementById('menu_reload').addEventListener('click', () => location.reload());
++  document.getElementById('menu_logout').addEventListener('click', async () => {
++    if (!window.confirm('Are you sure you want to log out?')) return;
++    closeWS();
++    await apiLogout();
++    history.replaceState({}, '', '/login');
++    (await import('../router.js')).router();
++  });
++
++  // ---- footer buttons ----
++  document.getElementById('add_button').addEventListener('click', () => {
++    hideDropdowns();
++    openCreateEditor(state.selectedId);
++  });
++  document.getElementById('edit_button').addEventListener('click', () => {
++    hideDropdowns();
++    if (state.selectedId) openEditor(state.selectedId);
++  });
++
++  const confirmOr = (text, action) => {
++    if (state.checkedIds.length === 0) return;
++    if (!window.confirm(text)) return;
++    hideDropdowns();
++    for (const id of state.checkedIds) action(id);
++    state.checkedIds = [];
++    buttonsUpdate();
++  };
++
++  document.getElementById('action_delete').addEventListener('click', () =>
++    confirmOr(`Delete all selected (${state.checkedIds.length}) elements?`, () => bulkDelete(state.checkedIds).catch(errorAlert)));
++  document.getElementById('action_delete_nested').addEventListener('click', () =>
++    confirmOr(`Delete all children from selected (${state.checkedIds.length}) elements?`, (id) => deleteChildren(id).catch(errorAlert)));
++  document.getElementById('action_move').addEventListener('click', () => {
++    if (state.checkedIds.length === 0) return;
++    hideDropdowns();
++    bulkMove({parent: state.selectedId, itemsIds: state.checkedIds}).catch(errorAlert);
++    state.checkedIds = [];
++    buttonsUpdate();
++  });
++  document.getElementById('action_move_nested').addEventListener('click', () =>
++    confirmOr(`Move all children of selected (${state.checkedIds.length}) elements?`, (id) => moveChildren(id, state.selectedId).catch(errorAlert)));
++  document.getElementById('action_clear').addEventListener('click', clearSelection);
++}
++
++function hideDropdowns() {
++  if (window.bootstrap) {
++    for (const toggle of document.querySelectorAll('.dropdown-toggle')) {
++      const dd = bootstrap.Dropdown.getInstance(toggle);
++      if (dd) dd.hide();
++    }
++  }
++}
+diff --git a/frontend/js/views/login.js b/frontend/js/views/login.js
+index b33db3c..8550d54 100644
+--- a/frontend/js/views/login.js
++++ b/frontend/js/views/login.js
+@@ -1,13 +1,14 @@
++// Login screen. Mirrors the classic login form.
+ import { login } from '../api.js';
+ 
+ export function renderLogin(app) {
+   app.innerHTML = `
+-    <form id="login-form">
+-      <h2>Вход</h2>
+-      <input name="username" placeholder="Логин" required>
+-      <input name="password" type="password" placeholder="Пароль" required>
+-      <p id="login-error" hidden></p>
+-      <button>Войти</button>
++    <form id="login-form" class="mt-5" style="max-width: 320px; margin-inline: auto;">
++      <h2 class="mb-4">Sign in</h2>
++      <input name="username" class="form-control mb-2" placeholder="Username" autocomplete="username" required>
++      <input name="password" class="form-control mb-2" type="password" placeholder="Password" autocomplete="current-password" required>
++      <p id="login-error" class="text-danger" hidden>Invalid username or password</p>
++      <button type="submit" class="btn btn-primary w-100">Sign in</button>
+     </form>`;
+ 
+   document.getElementById('login-form').addEventListener('submit', async (e) => {
+@@ -15,9 +16,7 @@ export function renderLogin(app) {
+     const data = Object.fromEntries(new FormData(e.target));
+     const ok = await login(data.username, data.password);
+     if (!ok) {
+-      const err = document.getElementById('login-error');
+-      err.textContent = 'Неверный логин или пароль';
+-      err.hidden = false;
++      document.getElementById('login-error').hidden = false;
+       return;
+     }
+     history.pushState({}, '', '/home');
+diff --git a/frontend/js/ws.js b/frontend/js/ws.js
+index afdc307..a807fc0 100644
+--- a/frontend/js/ws.js
++++ b/frontend/js/ws.js
+@@ -1,24 +1,47 @@
++// WebSocket connection. The backend accepts either a Django session (classic UI)
++// or a JWT sent as the first message. Reconnects automatically while logged in.
+ import { getAccessToken, refreshAccess } from './api.js';
+ 
+ let socket = null;
++let onMessage = null;
++let onReady = null;
+ 
+-export function connectWS(onMessage) {
++export function connectWS(messageHandler, readyHandler) {
++  if (socket && socket.readyState <= WebSocket.OPEN) return; // already connecting or open
++  onMessage = messageHandler;
++  onReady = readyHandler;
+   const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
+   socket = new WebSocket(`${protocol}://${location.host}/ws/`);
+-
+   socket.addEventListener('open', () => {
+-    // первым сообщением аутентифицируемся JWT-токеном
+-    socket.send(JSON.stringify({ type: 'auth', token: getAccessToken() }));
++    socket.send(JSON.stringify({type: 'auth', token: getAccessToken()}));
+   });
+-
+-  socket.addEventListener('message', (e) => onMessage(JSON.parse(e.data)));
+-
++  socket.addEventListener('message', (event) => {
++    const data = JSON.parse(event.data);
++    if (data.type === 'auth' && data.ok) {
++      document.body.classList.remove('disabled');
++      if (onReady) onReady();
++    } else {
++      onMessage(data);
++    }
++  });
++  socket.addEventListener('error', () => socket.close());
+   socket.addEventListener('close', () => {
+-    // переподключаемся через 3 секунды, если вкладка активна;
+-    // перед этим обновляем access-токен
+-    if (!document.hidden) setTimeout(async () => {
+-      const token = await refreshAccess();
+-      if (token) connectWS(onMessage);
+-    }, 3000);
++    socket = null;
++    // gray out the page while disconnected (same as the classic UI)
++    document.body.classList.add('disabled');
++    if (!document.hidden) setTimeout(reconnect, 3000);
+   });
+ }
++
++async function reconnect() {
++  if (await refreshAccess()) {
++    connectWS(onMessage, onReady);
++  }
++}
++
++export function closeWS() {
++  if (!socket) return;
++  socket.onclose = null;
++  socket.close();
++  socket = null;
++}
