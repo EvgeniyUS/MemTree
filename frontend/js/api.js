@@ -1,58 +1,60 @@
-let accessToken = localStorage.getItem('refresh') ? null : undefined;
-// undefined — не залогинены, null — залогинены, но access ещё не получен
+let accessToken = null;
 
 export function getAccessToken() {
   return accessToken;
 }
 
+function getCsrf() {
+  const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : '';
+}
+
 async function raw(path, options) {
+  const headers = {
+    ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    ...options.headers,
+  };
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (options.method && options.method !== 'GET') headers['X-CSRFToken'] = getCsrf();
   return fetch(`/api${path}`, {
     method: options.method || 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-      ...options.headers,
-    },
-    body: options.body ? JSON.stringify(options.body) : undefined,
+    headers,
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
   });
 }
 
-export async function loadAccess() {
-  const res = await fetch('/api/token/refresh/', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh: localStorage.getItem('refresh') }),
-  });
-  if (!res.ok) { logout(); return false; }
+export async function refreshAccess() {
+  const res = await raw('/token/refresh/', {method: 'POST', body: {}});
+  if (!res.ok) {
+    accessToken = null;
+    return null;
+  }
   const data = await res.json();
-  accessToken = data.access;
-  return true;
+  accessToken = data.access || null;
+  return accessToken;
 }
 
 export async function api(path, options = {}) {
-  if (accessToken === null) await loadAccess();
+  if (!accessToken) await refreshAccess();
   const res = await raw(path, options);
   if (res.status !== 401) return res;
-
-  const refreshed = await loadAccess();
+  const refreshed = await refreshAccess();
   if (!refreshed) return res;
   return raw(path, options);
 }
 
 export async function login(username, password) {
-  const res = await fetch('/api/token/', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
-  });
+  const res = await raw('/token/', {method: 'POST', body: {username, password}});
   if (!res.ok) return false;
   const data = await res.json();
-  localStorage.setItem('refresh', data.refresh);
-  accessToken = data.access;
+  accessToken = data.access || null;
   return true;
 }
 
-export function logout() {
-  localStorage.removeItem('refresh');
-  accessToken = undefined;
+export async function logout() {
+  accessToken = null;
+  try {
+    await raw('/logout/', {method: 'POST'});
+  } catch {}
+  location.replace('/login');
 }

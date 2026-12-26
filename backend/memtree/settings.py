@@ -69,7 +69,7 @@ SECRET_KEY = get_secret_key()
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'memtree.auth.JWTCookieAuthentication',
         'rest_framework.authentication.SessionAuthentication',
     ),
 }
@@ -128,6 +128,7 @@ USE_TZ = True
 
 STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'memtree/static'),
+    os.path.join(os.path.dirname(BASE_DIR), 'frontend'),
 ]
 STATIC_URL = 'static/'
 STATIC_ROOT = os.path.join(BASE_DIR, STATIC_URL)

@@ -1,11 +1,8 @@
-import { renderLogin } from './views/login.js';
-import { renderHome } from './views/home.js';
-
 const app = document.getElementById('app');
 
 const routes = {
-  '/login': () => renderLogin(app),
-  '/home': () => renderHome(app),
+  '/login': async () => (await import('./views/login.js')).renderLogin(app),
+  '/home': async () => (await import('./views/home.js')).renderHome(app),
 };
 
 export function router() {

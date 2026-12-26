@@ -1,5 +1,5 @@
 from django.shortcuts import render
-from django.http import HttpResponseRedirect, JsonResponse
+from django.http import FileResponse, HttpResponseRedirect, JsonResponse
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, PasswordChangeForm
 from django.contrib.auth import (
@@ -11,7 +11,11 @@ from django.contrib.auth import (
 from django.views.decorators.http import require_GET, require_http_methods
 from pathlib import Path
 from django.conf import settings
+from django.middleware.csrf import get_token
 from memtree.welcome import seed_welcome_items
+from memtree.auth import set_auth_cookies, clear_auth_cookies, REFRESH_COOKIE
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.exceptions import TokenError
 
 
 @require_GET
@@ -58,7 +62,10 @@ def login(request):
         user = authenticate(request, username=username, password=password)
         if user is not None:
             _login(request, user)
-            return HttpResponseRedirect('/')
+            refresh = RefreshToken.for_user(user)
+            response = HttpResponseRedirect('/')
+            set_auth_cookies(response, str(refresh.access_token), str(refresh))
+            return response
         else:
             return render(request, 'memtree/login.html',
                           {'form': AuthenticationForm(request),
@@ -71,8 +78,16 @@ def login(request):
 @login_required
 def logout(request):
     if request.method == "POST":
+        refresh_cookie = request.COOKIES.get(REFRESH_COOKIE)
+        if refresh_cookie:
+            try:
+                RefreshToken(refresh_cookie).blacklist()
+            except TokenError:
+                pass
         _logout(request)
-        return HttpResponseRedirect('/')
+        response = HttpResponseRedirect('/')
+        clear_auth_cookies(response)
+        return response
     return render(request, 'memtree/confirm.html', {'action': 'Log Out'})
 
 
@@ -115,3 +130,28 @@ def delete_account(request):
             return HttpResponseRedirect('/')
     return render(request, 'memtree/confirm.html',
                   {'action': 'Remove Account with all items'})
+
+
+@require_GET
+def csrf_token(request):
+    return JsonResponse({'csrfToken': get_token(request)})
+
+
+@require_http_methods(['POST'])
+def api_logout(request):
+    refresh_cookie = request.COOKIES.get(REFRESH_COOKIE)
+    if refresh_cookie:
+        try:
+            RefreshToken(refresh_cookie).blacklist()
+        except TokenError:
+            pass
+    response = JsonResponse({'detail': 'logged out'})
+    clear_auth_cookies(response)
+    return response
+
+
+def dev_spa(request, spa_path=None):
+    index_path = Path(settings.BASE_DIR).parent / 'frontend' / 'index.html'
+    if index_path.is_file():
+        return FileResponse(index_path.open('rb'))
+    return JsonResponse({'error': 'frontend/index.html was not found'}, status=404)

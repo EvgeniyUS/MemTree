@@ -23,7 +23,15 @@ server {
     ssl_certificate {{ cert_path if letsencrypt_cert.stat.exists else selfsigned_cert_path }};
     ssl_certificate_key {{ key_path if letsencrypt_cert.stat.exists else selfsigned_key_path }};
 
-    location = /favicon.ico { access_log off; log_not_found off; }
+    location = /favicon.ico {
+        root {{ static_root }}/frontend/img;
+        access_log off;
+        log_not_found off;
+    }
+    location /admin/ {
+        include proxy_params;
+        proxy_pass http://channels-backend;
+    }
     # location ^~ /static {
     #     alias {{ static_root }};
     # }

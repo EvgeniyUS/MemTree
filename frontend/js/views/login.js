@@ -1,5 +1,4 @@
 import { login } from '../api.js';
-import { router } from '../router.js';
 
 export function renderLogin(app) {
   app.innerHTML = `
@@ -22,6 +21,6 @@ export function renderLogin(app) {
       return;
     }
     history.pushState({}, '', '/home');
-    router();
+    (await import('../router.js')).router();
   });
 }
