@@ -5,6 +5,7 @@ import { getAccessToken, refreshAccess } from './api.js';
 let socket = null;
 let onMessage = null;
 let onReady = null;
+let intentionalClose = false;
 
 export function connectWS(messageHandler, readyHandler) {
   if (socket && socket.readyState <= WebSocket.OPEN) return; // already connecting or open
@@ -27,6 +28,10 @@ export function connectWS(messageHandler, readyHandler) {
   socket.addEventListener('error', () => socket.close());
   socket.addEventListener('close', () => {
     socket = null;
+    if (intentionalClose) {
+      intentionalClose = false;
+      return;
+    }
     // gray out the page while disconnected (same as the classic UI)
     document.body.classList.add('disabled');
     if (!document.hidden) setTimeout(reconnect, 3000);
@@ -41,7 +46,7 @@ async function reconnect() {
 
 export function closeWS() {
   if (!socket) return;
-  socket.onclose = null;
+  intentionalClose = true;
   socket.close();
   socket = null;
 }

@@ -27,10 +27,6 @@ async function raw(path, options) {
 }
 
 export async function refreshAccess() {
-  if (!document.cookie.includes('mt_refresh')) {
-    accessToken = null;
-    return null;
-  }
   const res = await raw('/token/refresh/', {method: 'POST', body: {}});
   if (!res.ok) {
     accessToken = null;
