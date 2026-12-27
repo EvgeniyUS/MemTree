@@ -3,7 +3,7 @@ import { listItems, searchItems, deleteItem, deleteChildren, bulkDelete, bulkMov
 import { handleMessage, clearSelection, buttonsUpdate, searchHighlight, clearSearchHighlight } from '../tree.js';
 import { openEditor, openCreateEditor } from '../editor.js';
 import { connectWS, closeWS } from '../ws.js';
-import { errorAlert } from '../ui.js';
+import { errorAlert, confirmDialog } from '../ui.js';
 
 export function renderHome(app) {
   app.innerHTML = `
@@ -80,13 +80,21 @@ export function renderHome(app) {
 
   // ---- user menu ----
   document.getElementById('menu_reload').addEventListener('click', () => location.reload());
-  document.getElementById('menu_logout').addEventListener('click', async () => {
-    if (!window.confirm('Are you sure you want to log out?')) return;
+  document.getElementById('menu_logout').addEventListener('click', () => {
+    confirmDialog({
+      content: 'Are you sure you want to log out?',
+      buttons: [
+        {text: 'Log out', btnClass: 'btn-warning', action: doLogout},
+        {text: 'Cancel', btnClass: 'btn-info'},
+      ],
+    });
+  });
+  async function doLogout() {
     closeWS();
     await apiLogout();
     history.replaceState({}, '', '/login');
     (await import('../router.js')).router();
-  });
+  }
 
   // ---- footer buttons ----
   document.getElementById('add_button').addEventListener('click', () => {
@@ -98,9 +106,18 @@ export function renderHome(app) {
     if (state.selectedId) openEditor(state.selectedId);
   });
 
-  const confirmOr = (text, action) => {
+  const confirmOr = (text, action, label = 'Yes', type = '') => {
     if (state.checkedIds.length === 0) return;
-    if (!window.confirm(text)) return;
+    confirmDialog({
+      content: text,
+      type: type,
+      buttons: [
+        {text: label, btnClass: type === 'red' ? 'btn-danger' : 'btn-warning', action: () => runBulk(action)},
+        {text: 'Cancel', btnClass: 'btn-info'},
+      ],
+    });
+  };
+  const runBulk = (action) => {
     hideDropdowns();
     for (const id of state.checkedIds) action(id);
     state.checkedIds = [];
@@ -108,9 +125,9 @@ export function renderHome(app) {
   };
 
   document.getElementById('action_delete').addEventListener('click', () =>
-    confirmOr(`Delete all selected (${state.checkedIds.length}) elements?`, () => bulkDelete(state.checkedIds).catch(errorAlert)));
+    confirmOr(`Delete all selected (${state.checkedIds.length}) elements?`, () => bulkDelete(state.checkedIds).catch(errorAlert), 'Delete', 'red'));
   document.getElementById('action_delete_nested').addEventListener('click', () =>
-    confirmOr(`Delete all children from selected (${state.checkedIds.length}) elements?`, (id) => deleteChildren(id).catch(errorAlert)));
+    confirmOr(`Delete all children from selected (${state.checkedIds.length}) elements?`, (id) => deleteChildren(id).catch(errorAlert), 'Delete', 'red'));
   document.getElementById('action_move').addEventListener('click', () => {
     if (state.checkedIds.length === 0) return;
     hideDropdowns();
@@ -119,7 +136,7 @@ export function renderHome(app) {
     buttonsUpdate();
   });
   document.getElementById('action_move_nested').addEventListener('click', () =>
-    confirmOr(`Move all children of selected (${state.checkedIds.length}) elements?`, (id) => moveChildren(id, state.selectedId).catch(errorAlert)));
+    confirmOr(`Move all children of selected (${state.checkedIds.length}) elements?`, (id) => moveChildren(id, state.selectedId).catch(errorAlert), 'Move', ''));
   document.getElementById('action_clear').addEventListener('click', clearSelection);
 }
 

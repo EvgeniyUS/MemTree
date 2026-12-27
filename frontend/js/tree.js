@@ -1,5 +1,5 @@
 import { state } from './state.js';
-import { renderMarkdown } from './markdown.js';
+import { renderMarkdown, applyEmbeds, refreshEmbeds } from './markdown.js';
 import { updateItem, listItems } from './api.js';
 import { errorAlert } from './ui.js';
 import { maybeEditorIncoming } from './editor.js';
@@ -7,6 +7,7 @@ import { maybeEditorIncoming } from './editor.js';
 export function handleMessage(data) {
   if (data.signal === 'deleted') {
     removeItem(data.id);
+    refreshEmbeds(data.id, null);
   } else {
     createOrUpdate(data);
   }
@@ -51,6 +52,7 @@ function createOrUpdate(data) {
     item.text.addEventListener('click', () => selection(data.id));
   }
   state.items.set(data.id, data);
+  item.rawText = data.text;
 
   appendToParent(item, data);
   item.caret.collapsed = data.collapsed;
@@ -69,7 +71,8 @@ function createOrUpdate(data) {
     `cols: ${data.cols}\n` +
     `alphabet: ${data.alphabet}`);
 
-  item.text.innerHTML = renderMarkdown(data.text);
+  item.text.innerHTML = renderMarkdown(applyEmbeds(data.text));
+  refreshEmbeds(data.id, data.text);
 
   if (data.children_count > 0) {
     item.caret.style.display = 'inline-block';

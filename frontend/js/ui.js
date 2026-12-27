@@ -9,3 +9,29 @@ export function errorAlert(message) {
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => { toast.style.display = 'none'; }, 5000);
 }
+
+export function confirmDialog({content, type = '', buttons}) {
+  const overlay = document.createElement('div');
+  overlay.id = 'confirm_overlay';
+  const box = document.createElement('div');
+  box.className = 'confirm_box' + (type ? ' ' + type : '');
+  const body = document.createElement('div');
+  body.className = 'confirm_content';
+  body.innerHTML = content;
+  const footer = document.createElement('div');
+  footer.className = 'confirm_buttons';
+  for (const b of buttons) {
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-sm ' + (b.btnClass || 'btn-secondary');
+    btn.textContent = b.text;
+    btn.addEventListener('click', () => {
+      if (b.action) b.action();
+      overlay.remove();
+    });
+    footer.appendChild(btn);
+  }
+  box.appendChild(body);
+  box.appendChild(footer);
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+}
