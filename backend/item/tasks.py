@@ -3,6 +3,7 @@ import json
 import logging
 from celery.signals import task_prerun
 from django.contrib.auth.models import User
+from django.db.utils import OperationalError
 from django.db.transaction import atomic
 from django.db.models.signals import post_save
 from task.models import Task
@@ -23,7 +24,7 @@ def pretty_json(text: str) -> str:
         return text
 
 
-@app.task(max_retries=0)
+@app.task(autoretry_for=(OperationalError,), retry_backoff=True, retry_jitter=True, retry_kwargs={'max_retries': 5})
 @atomic
 def create(user_id, comment, text: str, parent_id, collapsed: bool = True):
     user = User.objects.get(pk=user_id)
@@ -37,7 +38,7 @@ def create(user_id, comment, text: str, parent_id, collapsed: bool = True):
     return item.uuid
 
 
-@app.task
+@app.task(autoretry_for=(OperationalError,), retry_backoff=True, retry_jitter=True, retry_kwargs={'max_retries': 5})
 @atomic
 def update(user_id, comment, item_id, **kwargs):
     item = Item.objects.get(pk=item_id, user_id=user_id)
@@ -64,7 +65,7 @@ def update(user_id, comment, item_id, **kwargs):
     return update_fields
 
 
-@app.task
+@app.task(autoretry_for=(OperationalError,), retry_backoff=True, retry_jitter=True, retry_kwargs={'max_retries': 5})
 @atomic
 def delete(user_id, comment, items_ids: list):
     items_to_delete = Item.objects.filter(pk__in=items_ids, user_id=user_id)
@@ -75,7 +76,7 @@ def delete(user_id, comment, items_ids: list):
     return 'OK'
 
 
-@app.task(retry=False)
+@app.task(autoretry_for=(OperationalError,), retry_backoff=True, retry_jitter=True, retry_kwargs={'max_retries': 5})
 @atomic
 def import_data(user_id, comment, data: list):
     user = User.objects.get(pk=user_id)
@@ -105,4 +106,4 @@ def import_data(user_id, comment, data: list):
 def create_task_in_db(*args, **kwargs):
     task_kwargs = kwargs['kwargs']
     user = User.objects.get(pk=task_kwargs['user_id'])
-    Task.objects.create(id=kwargs['task_id'], name=task_kwargs['comment'], user=user)
+    Task.objects.get_or_create(id=kwargs['task_id'], defaults={'name': task_kwargs['comment'], 'user': user})
