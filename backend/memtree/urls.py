@@ -6,7 +6,8 @@ from rest_framework.routers import DefaultRouter
 from memtree.auth import CookieTokenObtainPairView, CookieTokenRefreshView
 from memtree.views import (
     index, login, logout, registration, delete_account, user_help,
-    password_change, api_logout, csrf_token, dev_spa)
+    password_change, api_logout, csrf_token, dev_spa,
+    api_register, api_password_change, api_delete_account, api_me, api_help)
 from item.views import ItemViewSet
 
 router = DefaultRouter()
@@ -19,6 +20,11 @@ urlpatterns = [
     path('api/token/refresh/', CookieTokenRefreshView.as_view(), name='token_refresh'),
     path('api/logout/', api_logout, name='api_logout'),
     path('api/csrf/', csrf_token, name='api_csrf'),
+    path('api/register/', api_register, name='api_register'),
+    path('api/password-change/', api_password_change, name='api_password_change'),
+    path('api/delete-account/', api_delete_account, name='api_delete_account'),
+    path('api/me/', api_me, name='api_me'),
+    path('api/help/', api_help, name='api_help'),
 ]
 
 if settings.DEBUG:

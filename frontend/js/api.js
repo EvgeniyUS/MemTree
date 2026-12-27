@@ -74,3 +74,44 @@ export const bulkDelete = (itemsIds) => api('/items/bulk-delete/', {method: 'DEL
 export const deleteChildren = (id) => api(`/items/${id}/delete-children/`, {method: 'DELETE'});
 export const bulkMove = ({parent, itemsIds}) => api('/items/bulk-move/', {method: 'PUT', body: {parent: parent, items_ids: itemsIds}});
 export const moveChildren = (id, parent) => api(`/items/${id}/move-children/`, {method: 'PUT', body: {parent: parent}});
+
+export async function register(username, password1, password2) {
+  await fetch('/api/csrf/');
+  const res = await raw('/register/', {method: 'POST', body: {username, password1, password2}});
+  if (res.status !== 201) {
+    let errors = {};
+    try { errors = (await res.json()).errors || {}; } catch {}
+    return {ok: false, errors};
+  }
+  const data = await res.json();
+  accessToken = data.access || null;
+  return {ok: true};
+}
+
+export async function changePassword(old_password, new_password1, new_password2) {
+  const res = await api('/password-change/', {method: 'POST', body: {old_password, new_password1, new_password2}});
+  if (res.ok) return {ok: true};
+  let errors = {};
+  try { errors = (await res.json()).errors || {}; } catch {}
+  return {ok: false, errors};
+}
+
+export async function deleteAccount(password) {
+  const res = await api('/delete-account/', {method: 'POST', body: {password}});
+  if (res.ok) { accessToken = null; return {ok: true}; }
+  let errors = {};
+  try { errors = (await res.json()).errors || {}; } catch {}
+  return {ok: false, errors};
+}
+
+export async function getMe() {
+  const res = await api('/me/');
+  return res.ok ? await res.json() : null;
+}
+
+export async function getHelp() {
+  const res = await api('/help/');
+  if (!res.ok) return 'Help is not available.';
+  const data = await res.json();
+  return data.text || 'Help is not available.';
+}

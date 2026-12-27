@@ -1,5 +1,5 @@
 import { state } from '../state.js';
-import { listItems, searchItems, deleteItem, deleteChildren, bulkDelete, bulkMove, moveChildren, apiLogout } from '../api.js';
+import { listItems, searchItems, deleteItem, deleteChildren, bulkDelete, bulkMove, moveChildren, apiLogout, deleteAccount, getMe } from '../api.js';
 import { handleMessage, clearSelection, buttonsUpdate, searchHighlight, clearSearchHighlight } from '../tree.js';
 import { openEditor, openCreateEditor } from '../editor.js';
 import { connectWS, closeWS } from '../ws.js';
@@ -16,6 +16,12 @@ export function renderHome(app) {
                   data-bs-toggle="dropdown" aria-expanded="false" id="menu_button">Menu</button>
           <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
             <a class="dropdown-item" style="cursor: pointer" id="menu_reload">Home</a>
+            <a class="dropdown-item" style="cursor: pointer" id="menu_help">Help</a>
+            <a class="dropdown-item" style="cursor: pointer" id="menu_admin" hidden>Admin</a>
+            <hr class="dropdown-divider">
+            <a class="dropdown-item" style="cursor: pointer" id="menu_password">Password change</a>
+            <hr class="dropdown-divider">
+            <a class="dropdown-item" style="cursor: pointer; color: red" id="menu_delete_account">Delete Account</a>
             <hr class="dropdown-divider">
             <a class="dropdown-item" style="cursor: pointer" id="menu_logout">Log Out</a>
           </ul>
@@ -138,6 +144,45 @@ export function renderHome(app) {
   document.getElementById('action_move_nested').addEventListener('click', () =>
     confirmOr(`Move all children of selected (${state.checkedIds.length}) elements?`, (id) => moveChildren(id, state.selectedId).catch(errorAlert), 'Move', ''));
   document.getElementById('action_clear').addEventListener('click', clearSelection);
+
+  const navTo = async (path) => {
+    hideDropdowns();
+    closeWS();
+    history.pushState({}, '', path);
+    (await import('../router.js')).router();
+  };
+  document.getElementById('menu_help').addEventListener('click', () => navTo('/help'));
+  document.getElementById('menu_password').addEventListener('click', () => navTo('/password-change'));
+  document.getElementById('menu_admin').addEventListener('click', () => { closeWS(); window.location.href = '/admin/'; });
+  document.getElementById('menu_delete_account').addEventListener('click', () => {
+    hideDropdowns();
+    confirmDialog({
+      content: 'ATTENTION! Remove account with all items?',
+      type: 'red',
+      inputs: [{name: 'password', type: 'password', placeholder: 'Confirm password'}],
+      buttons: [
+        {text: 'Delete Account', btnClass: 'btn-danger', action: async (values) => {
+          const res = await deleteAccount(values.password);
+          if (!res.ok) {
+            errorAlert(Object.values(res.errors).flat().join(' ') || 'Account deletion failed');
+            return;
+          }
+          closeWS();
+          history.pushState({}, '', '/login');
+          (await import('../router.js')).router();
+        }},
+        {text: 'Cancel', btnClass: 'btn-light'},
+      ],
+    });
+  });
+
+  getMe().then((me) => {
+    if (!me) return;
+    const adminLink = document.getElementById('menu_admin');
+    if (adminLink) adminLink.hidden = !me.is_staff;
+    const menuBtn = document.getElementById('menu_button');
+    if (menuBtn) menuBtn.textContent = me.username;
+  });
 }
 
 function hideDropdowns() {

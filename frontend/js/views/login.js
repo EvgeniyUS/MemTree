@@ -8,7 +8,14 @@ export function renderLogin(app) {
       <input name="password" class="form-control mb-2" type="password" placeholder="Password" autocomplete="current-password" required>
       <p id="login-error" class="text-danger" hidden>Invalid username or password</p>
       <button type="submit" class="btn btn-primary w-100">Sign in</button>
-    </form>`;
+    </form>
+    <p class="mt-3 text-center"><a href="/register" id="to-register">Registration</a></p>`;
+
+  document.getElementById('to-register').addEventListener('click', async (e) => {
+    e.preventDefault();
+    history.pushState({}, '', '/register');
+    (await import('../router.js')).router();
+  });
 
   document.getElementById('login-form').addEventListener('submit', async (e) => {
     e.preventDefault();

@@ -24,7 +24,8 @@ def signals_receiver(sender, **kwargs):
             data['signal'] = 'created'
         else:
             data['signal'] = 'updated'
+        user_name, user_id = instance.user.username, instance.user.id
         transaction.on_commit(lambda: async_to_sync(get_channel_layer().group_send)(
-            f'{instance.user.username}.{instance.user.id}',
+            f'{user_name}.{user_id}',
             {'type': 'notify', 'data': data}
         ))

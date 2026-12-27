@@ -22,6 +22,8 @@ body {
     width: 100%;
     background: rgba(0, 0, 0, 0.3);
     z-index: 10;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
 }
 
 .content {
@@ -47,6 +49,8 @@ body {
     width: 100%;
     background: rgba(0, 0, 0, 0.3);
     z-index: 10;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
 }
 
 .buttons {
@@ -134,6 +138,15 @@ li {
 .text pre code.hljs {
     padding: 0;
     background: transparent;
+}
+/* ============ user help ============ */
+#help_body {
+    padding: 10px;
+    overflow-wrap: anywhere;
+}
+
+#help_body li {
+    white-space: normal;
 }
 
 /* ============ editor overlay ============ */
@@ -274,4 +287,11 @@ li {
     display: flex;
     gap: 8px;
     justify-content: flex-end;
+}
+
+.confirm_box .confirm_input {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  font-size: 0.95rem;
 }

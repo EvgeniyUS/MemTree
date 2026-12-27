@@ -32,6 +32,13 @@
         dest: "{{ static_root }}/frontend/"
         archive: no
         recursive: yes
+  
+    - name: sync project files (docs)
+      synchronize:
+        src: "../docs/"
+        dest: "{{ static_root }}/frontend/docs/"
+        archive: no
+        recursive: yes
 
     - name: copy README.md (the single source of the Help page)
       copy:
