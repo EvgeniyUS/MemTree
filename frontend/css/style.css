@@ -143,6 +143,9 @@ li {
 #help_body {
     padding: 10px;
     overflow-wrap: anywhere;
+    max-width: 800px;
+    margin-left: auto;
+    margin-right: auto;
 }
 
 #help_body li {
