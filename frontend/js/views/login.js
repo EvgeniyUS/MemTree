@@ -1,4 +1,3 @@
-// Login screen. Mirrors the classic login form.
 import { login } from '../api.js';
 
 export function renderLogin(app) {

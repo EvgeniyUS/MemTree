@@ -1,5 +1,3 @@
-// Note editor. Iteration 1: a plain textarea with Save / Save&Close / Cancel and the
-// version-conflict banner. Iteration 2 will swap the textarea for EasyMDE, the rest stays.
 import { state } from './state.js';
 import { createItem, updateItem } from './api.js';
 import { errorAlert } from './ui.js';
@@ -127,9 +125,6 @@ async function saveEditor(keepOpen) {
   }
 }
 
-// WS update of the note being edited (classic logic):
-// - if the user made no changes of their own, silently show the incoming version;
-// - otherwise raise the conflict banner.
 export function editorOnIncoming(data) {
   const incoming = data.text;
   if (incoming === EDITOR_ORIGINAL_TEXT) return;
@@ -178,7 +173,6 @@ function hideEditorBanner() {
   }
 }
 
-// Called from tree.js createOrUpdate for the note currently open in the editor.
 export function maybeEditorIncoming(data) {
   if (EDITOR_ITEM_ID === data.id && EDITOR_MODE === 'edit') editorOnIncoming(data);
 }

@@ -1,5 +1,3 @@
-// WebSocket connection. The backend accepts either a Django session (classic UI)
-// or a JWT sent as the first message. Reconnects automatically while logged in.
 import { getAccessToken, refreshAccess } from './api.js';
 
 let socket = null;
@@ -32,15 +30,22 @@ export function connectWS(messageHandler, readyHandler) {
       intentionalClose = false;
       return;
     }
-    // gray out the page while disconnected (same as the classic UI)
     document.body.classList.add('disabled');
-    if (!document.hidden) setTimeout(reconnect, 3000);
+    setTimeout(reconnect, 3000);
   });
 }
 
 async function reconnect() {
-  if (await refreshAccess()) {
+  let token = null;
+  try {
+    token = await refreshAccess();
+  } catch (error) {
+    token = null;
+  }
+  if (token) {
     connectWS(onMessage, onReady);
+  } else {
+    setTimeout(reconnect, 3000);
   }
 }
 

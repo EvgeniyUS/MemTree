@@ -1,4 +1,3 @@
-// Error toast: a small red strip at the top, auto-hides after a few seconds.
 let timer = null;
 
 export function errorAlert(message) {

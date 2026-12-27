@@ -1,8 +1,3 @@
-// Tree rendering. Mirrors the classic item.js logic:
-// - every WS event carries a full item object (+ signal field);
-// - children are loaded lazily: apiList(parent) after a note becomes unfolded;
-// - selection is one note (green border), checked is a set (yellow border);
-// - the DOM keeps references: item.ul (children list), item.text, item.caret.
 import { state } from './state.js';
 import { renderMarkdown } from './markdown.js';
 import { updateItem, listItems } from './api.js';
@@ -116,7 +111,6 @@ export function removeItem(id) {
   if (item) item.remove();
 }
 
-// Lazy load of children once a note is shown unfolded.
 async function loadChildren(parentId) {
   try {
     const data = await listItems(parentId);
@@ -131,7 +125,6 @@ function updateCollapsed(id, collapsed) {
   updateItem(id, {collapsed: collapsed}).catch(error => errorAlert(error));
 }
 
-// Click on .text: one click toggles selection -> checked -> unchecks (classic behavior).
 export function selection(item_id) {
   if (state.selectedId === item_id) {
     state.selectedId = null;

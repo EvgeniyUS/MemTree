@@ -1,6 +1,3 @@
-// HTTP layer. Access token lives in memory only; refresh token arrives in an httpOnly cookie
-// (set by the backend on login/refresh). CSRF token is re-read from the cookie before every
-// mutation, because the backend rotates it together with the session.
 let accessToken = null;
 
 export function getAccessToken() {
@@ -55,7 +52,6 @@ export async function login(username, password) {
   return true;
 }
 
-// Logs out: blacklists the refresh token server-side and clears cookies.
 export async function apiLogout() {
   accessToken = null;
   try {
@@ -63,14 +59,11 @@ export async function apiLogout() {
   } catch {}
 }
 
-// Helpers shared by all CRUD calls: parse JSON, throw readable errors on failure.
 export async function json(res) {
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
 
-// Items CRUD. Mutations are asynchronous on the backend (Celery), so responses
-// carry no object: the frontend learns about changes through WebSocket events.
 export const listItems = (parentId) => api(`/items/?parent=${parentId}`, {method: 'GET'}).then(json);
 export const searchItems = (term) => api(`/items/?search=${encodeURIComponent(term)}`, {method: 'GET'}).then(json);
 export const retrieveItem = (id) => api(`/items/${id}/`, {method: 'GET'}).then(json);

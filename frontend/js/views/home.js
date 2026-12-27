@@ -1,5 +1,3 @@
-// Main view: header (search + menu), the notes tree, footer (Add / Edit / Action).
-// Starts the WebSocket; all tree mutations come from the server through WS events.
 import { state } from '../state.js';
 import { listItems, searchItems, deleteItem, deleteChildren, bulkDelete, bulkMove, moveChildren, apiLogout } from '../api.js';
 import { handleMessage, clearSelection, buttonsUpdate, searchHighlight, clearSearchHighlight } from '../tree.js';

@@ -1,4 +1,3 @@
-// Markdown -> safe HTML for note .text blocks. Globals marked/DOMPurify/hljs come from index.html.
 export function renderMarkdown(text) {
   const container = document.createElement('div');
   container.innerHTML = DOMPurify.sanitize(marked.parse(text || '', {breaks: true, gfm: true}));
