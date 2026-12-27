@@ -85,7 +85,7 @@ export function renderHome(app) {
       content: 'Are you sure you want to log out?',
       buttons: [
         {text: 'Log out', btnClass: 'btn-warning', action: doLogout},
-        {text: 'Cancel', btnClass: 'btn-info'},
+        {text: 'Cancel', btnClass: 'btn-light'},
       ],
     });
   });
@@ -113,7 +113,7 @@ export function renderHome(app) {
       type: type,
       buttons: [
         {text: label, btnClass: type === 'red' ? 'btn-danger' : 'btn-warning', action: () => runBulk(action)},
-        {text: 'Cancel', btnClass: 'btn-info'},
+        {text: 'Cancel', btnClass: 'btn-light'},
       ],
     });
   };
