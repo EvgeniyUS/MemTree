@@ -1,5 +1,5 @@
 import { state } from '../state.js';
-import { listItems, searchItems, deleteItem, deleteChildren, bulkDelete, bulkMove, moveChildren, apiLogout, deleteAccount, getMe } from '../api.js';
+import { listItems, searchItems, deleteItem, deleteChildren, bulkDelete, bulkMove, moveChildren, apiLogout, deleteAccount, getMe, exportItems, importItems } from '../api.js';
 import { handleMessage, clearSelection, buttonsUpdate, searchHighlight, clearSearchHighlight } from '../tree.js';
 import { openEditor, openCreateEditor } from '../editor.js';
 import { connectWS, closeWS } from '../ws.js';
@@ -15,15 +15,16 @@ export function renderHome(app) {
           <button type="button" class="btn btn-outline-secondary dropdown-toggle"
                   data-bs-toggle="dropdown" aria-expanded="false" id="menu_button">Menu</button>
           <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
-            <a class="dropdown-item" style="cursor: pointer" id="menu_reload">Home</a>
-            <a class="dropdown-item" style="cursor: pointer" id="menu_help">Help</a>
+            <a class="dropdown-item" href="/api/items/export-data/" download id="menu_export">Export</a>
+            <a class="dropdown-item" style="cursor: pointer" id="menu_import">Import</a>
             <a class="dropdown-item" style="cursor: pointer" id="menu_admin" hidden>Admin</a>
             <hr class="dropdown-divider">
             <a class="dropdown-item" style="cursor: pointer" id="menu_password">Password change</a>
-            <hr class="dropdown-divider">
-            <a class="dropdown-item" style="cursor: pointer; color: red" id="menu_delete_account">Delete Account</a>
+            <a class="dropdown-item" style="cursor: pointer" id="menu_help">Help</a>
             <hr class="dropdown-divider">
             <a class="dropdown-item" style="cursor: pointer" id="menu_logout">Log Out</a>
+            <hr class="dropdown-divider">
+            <a class="dropdown-item" style="cursor: pointer; color: red" id="menu_delete_account">Delete Account</a>
           </ul>
         </div>
       </div>
@@ -32,6 +33,8 @@ export function renderHome(app) {
     <div class="content">
       <ul id="root_ul" class="tree_ul"></ul>
     </div>
+
+    <input type="file" id="import_file" accept="application/json,.json" hidden>
 
     <div class="footer">
       <div class="buttons">
@@ -85,7 +88,6 @@ export function renderHome(app) {
   });
 
   // ---- user menu ----
-  document.getElementById('menu_reload').addEventListener('click', () => location.reload());
   document.getElementById('menu_logout').addEventListener('click', () => {
     confirmDialog({
       content: 'Are you sure you want to log out?',
@@ -154,6 +156,43 @@ export function renderHome(app) {
   document.getElementById('menu_help').addEventListener('click', () => navTo('/help'));
   document.getElementById('menu_password').addEventListener('click', () => navTo('/password-change'));
   document.getElementById('menu_admin').addEventListener('click', () => { closeWS(); window.location.href = '/admin/'; });
+  document.getElementById('menu_export').addEventListener('click', async (event) => {
+    event.preventDefault();
+    hideDropdowns();
+    try {
+      const {blob, filename} = await exportItems();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      errorAlert(error);
+    }
+  });
+  document.getElementById('menu_import').addEventListener('click', () => {
+    hideDropdowns();
+    document.getElementById('import_file').click();
+  });
+  document.getElementById('import_file').addEventListener('change', async (event) => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const res = await importItems(file);
+      if (!res.ok) {
+        let message = 'Import failed';
+        try {
+          const data = await res.json();
+          if (data.error) message = String(data.error);
+        } catch {}
+        errorAlert(message);
+      }
+    } catch (error) {
+      errorAlert(error);
+    }
+  });
   document.getElementById('menu_delete_account').addEventListener('click', () => {
     hideDropdowns();
     confirmDialog({

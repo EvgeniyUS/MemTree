@@ -192,7 +192,7 @@ class ItemViewSet(GenericViewSet,
             content = file.read().decode('utf-8')
             data = json.loads(content)
         except (json.JSONDecodeError, UnicodeDecodeError) as e:
-            return JsonResponse(data={'error': e},
+            return JsonResponse(data={'error': str(e)},
                                 status=status.HTTP_400_BAD_REQUEST)
         import_data.delay(
             user_id=request.user.id,

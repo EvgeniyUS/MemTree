@@ -115,3 +115,33 @@ export async function getHelp() {
   const data = await res.json();
   return data.text || 'Help is not available.';
 }
+
+export async function exportItems() {
+  const res = await api('/items/export-data/');
+  if (!res.ok) throw new Error('Export failed');
+  const disposition = res.headers.get('Content-Disposition') || '';
+  const match = disposition.match(/filename="?([^";]+)"?/);
+  return {blob: await res.blob(), filename: match ? match[1] : 'memtree_export.json'};
+}
+
+export async function importItems(file) {
+  const send = () => {
+    const form = new FormData();
+    form.append('file', file);
+    return fetch('/api/items/import-data/', {
+      method: 'POST',
+      headers: {
+        ...(accessToken ? {Authorization: `Bearer ${accessToken}`} : {}),
+        'X-CSRFToken': getCsrf(),
+      },
+      body: form,
+    });
+  };
+  if (!accessToken) await refreshAccess();
+  let res = await send();
+  if (res.status === 401) {
+    const refreshed = await refreshAccess();
+    if (refreshed) res = await send();
+  }
+  return res;
+}

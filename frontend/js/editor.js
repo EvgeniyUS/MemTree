@@ -16,16 +16,16 @@ export function buildEditor() {
     <div id="editor_container">
       <div id="editor_banner" hidden>
         <span>Item was changed in another session.</span>
-        <button type="button" class="btn btn-success btn-sm" id="editor_reload">Load actual version</button>
-        <button type="button" class="btn btn-warning btn-sm" id="editor_save_new">Save mine as new item</button>
-        <button type="button" class="btn btn-outline-secondary btn-sm" id="editor_dismiss">Dismiss</button>
+        <button type="button" class="btn btn-success" id="editor_reload">Load actual version</button>
+        <button type="button" class="btn btn-warning" id="editor_save_new">Save mine as new item</button>
+        <button type="button" class="btn btn-outline-secondary" id="editor_dismiss">Dismiss</button>
       </div>
       <div id="editor_toolbar">
         <span id="editor_title"></span>
         <span id="editor_actions">
-          <button type="button" class="btn btn-outline-success btn-sm" id="editor_save">Save</button>
-          <button type="button" class="btn btn-success btn-sm" id="editor_save_close">Save &amp; Close</button>
-          <button type="button" class="btn btn-info btn-sm" id="editor_cancel">Cancel</button>
+          <button type="button" class="btn btn-outline-success" id="editor_save">Save</button>
+          <button type="button" class="btn btn-success" id="editor_save_close">Save &amp; Close</button>
+          <button type="button" class="btn btn-info" id="editor_cancel">Cancel</button>
         </span>
       </div>
       <textarea id="editor_textarea"></textarea>
