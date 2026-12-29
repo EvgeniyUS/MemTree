@@ -219,19 +219,85 @@ li {
 #editor_banner[hidden] { display: none; }
 #editor_banner span:first-child { flex-grow: 1; }
 
-#editor_textarea {
+#editor_body {
+    display: flex;
+    flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
-    width: 100%;
-    box-sizing: border-box;
-    resize: none;
-    border: none;
-    outline: none;
+    overflow: hidden;
+}
+
+#editor_body .EasyMDEContainer {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+#editor_body .CodeMirror {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+}
+
+/* dark theme */
+#editor_overlay .editor-toolbar {
+    background: transparent !important;
+    border: none !important;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+}
+
+#editor_overlay .editor-toolbar button,
+#editor_overlay .editor-toolbar a {
+    color: rgba(255, 255, 255, 0.7) !important;
     background: transparent;
-    color: rgba(255, 255, 255, 0.8);
-    font: 15px monospace;
+    border: none;
+    cursor: pointer;
+}
+
+#editor_overlay .editor-toolbar button:hover,
+#editor_overlay .editor-toolbar button.active,
+#editor_overlay .editor-toolbar a:hover,
+#editor_overlay .editor-toolbar a.active {
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.12) !important;
+    border-radius: 0.25rem;
+}
+
+/* the table button class collides with bootstrap .table { width: 100% } */
+#editor_overlay .editor-toolbar button.table {
+    width: auto !important;
+    margin-bottom: 0 !important;
+}
+
+#editor_overlay .CodeMirror {
+    background: transparent !important;
+    color: rgba(255, 255, 255, 0.8) !important;
+    border: none !important;
+    font-family: monospace;
+    font-size: 15px;
     line-height: 1.4;
-    overflow: auto;
+}
+
+#editor_overlay .CodeMirror-cursor {
+    border-left-color: rgba(255, 255, 255, 0.8);
+}
+
+#editor_overlay .CodeMirror-selected {
+    background: rgba(60, 90, 130, 0.4) !important;
+}
+
+/* on F11 */
+#editor_overlay .CodeMirror-fullscreen {
+    background: rgba(0, 0, 0, 0.9) !important;
+    border: none !important;
+}
+
+#editor_overlay .editor-toolbar.fullscreen {
+    display: none !important;
 }
 
 /* ============ error toast ============ */
