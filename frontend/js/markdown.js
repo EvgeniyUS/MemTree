@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { requestWidthCheck } from './widths.js';
 
 export function renderMarkdown(text) {
   const container = document.createElement('div');
@@ -48,6 +49,7 @@ export function refreshEmbeds(id, text) {
   for (const item of document.querySelectorAll('.item')) {
     if (item.rawText && item.rawText.includes(marker)) {
       item.text.innerHTML = renderMarkdown(applyEmbeds(item.rawText));
+      requestWidthCheck(item);
     }
   }
 }

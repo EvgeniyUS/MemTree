@@ -3,6 +3,7 @@ import { renderMarkdown, applyEmbeds, refreshEmbeds } from './markdown.js';
 import { updateItem, listItems } from './api.js';
 import { errorAlert } from './ui.js';
 import { maybeEditorIncoming } from './editor.js';
+import { requestWidthCheck } from './widths.js';
 
 export function handleMessage(data) {
   if (data.signal === 'deleted') {
@@ -73,6 +74,7 @@ function createOrUpdate(data) {
 
   item.text.innerHTML = renderMarkdown(applyEmbeds(data.text));
   refreshEmbeds(data.id, data.text);
+  requestWidthCheck(item);
 
   if (data.children_count > 0) {
     item.caret.style.display = 'inline-block';

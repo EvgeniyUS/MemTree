@@ -96,6 +96,10 @@ li {
     margin-right: 10px;
 }
 
+:root {
+    --note-max-width: 800px;
+}
+
 .text {
     display: inline-block;
     border: 1px solid rgba(0, 0, 0, 0.8);
@@ -104,14 +108,28 @@ li {
     background: transparent;
     vertical-align: middle;
     margin: 5px 10px;
-    white-space: nowrap;
+    white-space: normal;
+    max-width: var(--note-max-width);
+    overflow-wrap: anywhere;
     /* empty note */
     min-height: 1.4em;
+}
+
+.text.wide {
+    width: max(min(var(--note-desired, var(--note-max-width)),
+                   var(--note-max-width),
+                   calc(100% - 2.75rem)),
+               min(var(--note-max-width),
+                   calc(100vw - 5rem),
+                   var(--note-desired, var(--note-max-width))));
 }
 
 .text img {
     max-width: 100%;
     height: auto;
+}
+.text li {
+    white-space: normal;
 }
 .text p {
     margin: 0;
@@ -122,6 +140,18 @@ li {
     background: rgba(0, 0, 0, 0.1);
     border-radius: 0.25rem;
     overflow-x: auto;
+    white-space: pre;
+    overflow-wrap: normal;
+    width: 0;
+    min-width: 100%;
+}
+.text table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    width: 0;
+    min-width: 100%;
+    overflow-wrap: normal;
 }
 .text code {
     background: rgba(0, 0, 0, 0.2);
