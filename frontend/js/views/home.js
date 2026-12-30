@@ -61,7 +61,7 @@ export function renderHome(app) {
   const rootUl = document.getElementById('root_ul');
   rootUl.innerHTML = '';
 
-  // ---- WebSocket: the server is the only source of tree changes ----
+  // ---- WebSocket ----
   connectWS(handleMessage, async () => {
     try {
       const data = await listItems(null);
@@ -72,7 +72,7 @@ export function renderHome(app) {
     }
   });
 
-  // ---- search in the header (as in the classic UI: on change) ----
+  // ---- search ----
   const searchInput = document.getElementById('search_input');
   searchInput.addEventListener('change', async () => {
     const value = searchInput.value;
