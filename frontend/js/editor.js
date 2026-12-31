@@ -6,7 +6,6 @@ import { errorAlert } from './ui.js';
 
 let EDITOR_ITEM_ID = null;
 let EDITOR_ORIGINAL_TEXT = null;
-let EDITOR_MODIFIED = null;
 let EDITOR_PARENT = null;
 let EDITOR_INCOMING_TEXT = null;
 let EDITOR_MODE = null;
@@ -152,7 +151,6 @@ export function openEditor(itemId) {
   const data = state.items.get(itemId);
   EDITOR_ITEM_ID = itemId;
   EDITOR_ORIGINAL_TEXT = data.text;
-  EDITOR_MODIFIED = data.modified;
   EDITOR_PARENT = data.parent;
   EDITOR_INCOMING_TEXT = null;
   EDITOR_MODE = 'edit';
@@ -171,7 +169,6 @@ export function openCreateEditor(parentId) {
   EDITOR_MODE = 'create';
   EDITOR_ITEM_ID = null;
   EDITOR_ORIGINAL_TEXT = '';
-  EDITOR_MODIFIED = null;
   EDITOR_PARENT = parentId;
   EDITOR_INCOMING_TEXT = null;
   if (!document.getElementById('editor_overlay')) buildEditor();
@@ -190,7 +187,6 @@ export function closeEditor() {
   if (overlay) overlay.style.display = 'none';
   EDITOR_ITEM_ID = null;
   EDITOR_ORIGINAL_TEXT = null;
-  EDITOR_MODIFIED = null;
   EDITOR_PARENT = null;
   EDITOR_INCOMING_TEXT = null;
   EDITOR_MODE = null;
@@ -227,13 +223,11 @@ export function editorOnIncoming(data) {
   if (EDITOR_MDE && EDITOR_MDE.value() === EDITOR_ORIGINAL_TEXT) {
     EDITOR_MDE.value(incoming);
     EDITOR_ORIGINAL_TEXT = incoming;
-    EDITOR_MODIFIED = data.modified;
     EDITOR_INCOMING_TEXT = null;
     hideEditorBanner();
     return;
   }
   EDITOR_INCOMING_TEXT = incoming;
-  EDITOR_MODIFIED = data.modified;
   showEditorBanner();
 }
 
