@@ -152,6 +152,15 @@ li {
     width: 0;
     min-width: 100%;
     overflow-wrap: normal;
+    border-collapse: collapse;
+}
+.text th,
+.text td {
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    padding: 4px 10px;
+}
+.text thead th {
+    background: rgba(255, 255, 255, 0.06);
 }
 .text code {
     background: rgba(0, 0, 0, 0.2);
