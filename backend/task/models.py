@@ -4,14 +4,14 @@ from django.contrib.auth.models import User
 from django.db import models
 from django.utils import timezone
 
-LOG = logging.getLogger('django')
+LOG = logging.getLogger("django")
 
 
 class TaskStatus:
-    PENDING = 'pending'
-    IN_PROGRESS = 'in_progress'
-    DONE = 'done'
-    FAILED = 'failed'
+    PENDING = "pending"
+    IN_PROGRESS = "in_progress"
+    DONE = "done"
+    FAILED = "failed"
 
 
 class TaskManager(models.Manager):
@@ -27,12 +27,12 @@ class Task(models.Model):
     result = models.TextField(null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
     finished = models.DateTimeField(null=True, blank=True)
-    user = models.ForeignKey(User, related_name='tasks', on_delete=models.CASCADE)
+    user = models.ForeignKey(User, related_name="tasks", on_delete=models.CASCADE)
 
     objects = TaskManager()
 
     def __str__(self):
-        return f'ID={self.uuid}. STATUS={self.status}. NAME={self.name}. RESULT={str(self.result)}'
+        return f"ID={self.uuid}. STATUS={self.status}. NAME={self.name}. RESULT={str(self.result)}"
 
     @property
     def uuid(self) -> str:
@@ -41,19 +41,19 @@ class Task(models.Model):
     def set_in_progress(self):
         if self.status != TaskStatus.IN_PROGRESS:
             self.status = TaskStatus.IN_PROGRESS
-            self.save(update_fields=['status'])
-            LOG.info(f'Task {self.uuid} in progress.')
+            self.save(update_fields=["status"])
+            LOG.info(f"Task {self.uuid} in progress.")
 
     def set_done(self, result, date_done):
         self.status = TaskStatus.DONE
         self.result = str(result)
         self.finished = date_done
-        self.save(update_fields=['status', 'result', 'finished'])
-        LOG.info(f'Task {self.uuid} is DONE. Result: {str(result)}')
+        self.save(update_fields=["status", "result", "finished"])
+        LOG.info(f"Task {self.uuid} is DONE. Result: {str(result)}")
 
     def set_failed(self, result, date_done=timezone.now()):
         self.status = TaskStatus.FAILED
         self.result = str(result)
         self.finished = date_done
-        self.save(update_fields=['status', 'result', 'finished'])
-        LOG.warning(f'Task {self.uuid} is FAILED. Error: {str(result)}')
+        self.save(update_fields=["status", "result", "finished"])
+        LOG.warning(f"Task {self.uuid} is FAILED. Error: {str(result)}")

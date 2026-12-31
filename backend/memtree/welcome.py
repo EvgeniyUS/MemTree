@@ -1,6 +1,5 @@
 from item.models import Item
 
-
 WELCOME_TEXT = (
     "Welcome to MemTree!\n"
     "\n"

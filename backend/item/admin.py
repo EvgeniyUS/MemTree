@@ -4,12 +4,12 @@ from .models import Item
 
 class ItemAdmin(admin.ModelAdmin):
     list_display = (
-        'id',
-        'created',
-        'modified',
-        'parent',
-        'collapsed',
-        'user',
+        "id",
+        "created",
+        "modified",
+        "parent",
+        "collapsed",
+        "user",
     )
 
 

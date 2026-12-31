@@ -4,7 +4,7 @@ from django.contrib.auth.models import User
 from django.db import models
 from django.utils import timezone
 
-LOG = logging.getLogger('django')
+LOG = logging.getLogger("django")
 
 
 class ItemManager(models.Manager):
@@ -18,9 +18,11 @@ class Item(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(default=timezone.now)
     text = models.TextField(null=True, blank=True)
-    parent = models.ForeignKey('Item', related_name='children', null=True, blank=True, on_delete=models.CASCADE)
+    parent = models.ForeignKey(
+        "Item", related_name="children", null=True, blank=True, on_delete=models.CASCADE
+    )
     collapsed = models.BooleanField(default=True)
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='items')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="items")
 
     objects = ItemManager()
 
@@ -34,7 +36,7 @@ class Item(models.Model):
     def save(self, *args, **kwargs):
         if not self._state.adding and Item.objects.get(pk=self.pk).text != self.text:
             self.modified = timezone.now()
-            kwargs.get('update_fields', []).append('modified')
+            kwargs.get("update_fields", []).append("modified")
         super().save(*args, **kwargs)
 
     @property
@@ -56,7 +58,7 @@ class Item(models.Model):
     @property
     def rows(self) -> int:
         if self.text:
-            return len(self.text.split('\n'))
+            return len(self.text.split("\n"))
         return 1
 
     @property
@@ -64,7 +66,7 @@ class Item(models.Model):
         cols = 4
         if self.text:
             cols = 1
-            for row in self.text.split('\n'):
+            for row in self.text.split("\n"):
                 if len(row) > cols:
                     cols = len(row)
         return cols
@@ -72,8 +74,8 @@ class Item(models.Model):
     @property
     def alphabet(self) -> str:
         if self.text:
-            return ''.join(sorted(list(set(self.text))))
-        return ''
+            return "".join(sorted(list(set(self.text))))
+        return ""
 
     @property
     def children_count(self) -> int:
@@ -82,7 +84,7 @@ class Item(models.Model):
 
     @property
     def descendants(self):
-        """ Все потомки """
+        """Все потомки"""
         children = list(self.children.all())
         descendants = []
         for child in children:
@@ -92,8 +94,10 @@ class Item(models.Model):
 
     @classmethod
     def descendants_ids(cls, item_id) -> list:
-        """ ID всех потомков """
-        children_ids = list(cls.objects.filter(parent=item_id).values_list('id', flat=True))
+        """ID всех потомков"""
+        children_ids = list(
+            cls.objects.filter(parent=item_id).values_list("id", flat=True)
+        )
         descendants_ids = []
         for child_id in children_ids:
             descendants_ids.extend(cls.descendants_ids(item_id=child_id))
