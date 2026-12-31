@@ -69,7 +69,7 @@ export function buildEditor() {
 
   document.addEventListener('keydown', (event) => {
     if (overlay.style.display === 'none') return;
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+    if ((event.ctrlKey || event.metaKey) && event.code === 'KeyS') {
       event.preventDefault();
       saveEditor(true);
     } else if (event.ctrlKey && event.key === 'Enter') {
