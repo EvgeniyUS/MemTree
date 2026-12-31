@@ -21,8 +21,22 @@
 
     - name: sync project files
       synchronize:
-        src: "../memtree/"
+        src: "../backend/"
         dest: "{{ project_path }}/"
+        archive: no
+        recursive: yes
+  
+    - name: sync project files (frontend)
+      synchronize:
+        src: "../frontend/"
+        dest: "{{ static_root }}/"
+        archive: no
+        recursive: yes
+  
+    - name: sync project files (docs)
+      synchronize:
+        src: "../docs/"
+        dest: "{{ static_root }}/docs/"
         archive: no
         recursive: yes
 

@@ -30,7 +30,7 @@
     - name: pull migrations - item
       synchronize:
         src: "{{ project_path }}/item/migrations/"
-        dest: "../memtree/item/migrations/"
+        dest: "../backend/item/migrations/"
         mode: pull
         archive: no
         recursive: yes
@@ -40,7 +40,7 @@
     - name: pull migrations - task
       synchronize:
         src: "{{ project_path }}/task/migrations/"
-        dest: "../memtree/task/migrations/"
+        dest: "../backend/task/migrations/"
         mode: pull
         archive: no
         recursive: yes
