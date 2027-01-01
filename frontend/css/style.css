@@ -22,8 +22,6 @@ body {
     width: 100%;
     background: rgba(0, 0, 0, 0.3);
     z-index: 10;
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
 }
 
 .content {
@@ -43,14 +41,43 @@ body {
 }
 
 /* ============ footer: action buttons ============ */
+body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 58px;
+    z-index: 9;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+
+.header {
+    position: fixed;
+    top: 0;
+    width: 100%;
+    background: rgba(0, 0, 0, 0.3);
+    z-index: 10;
+}
+
 .footer {
     position: fixed;
     bottom: 0;
     width: 100%;
-    background: rgba(0, 0, 0, 0.3);
+    background: transparent;
     z-index: 10;
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+    pointer-events: none;
+}
+
+.footer .btn:disabled {
+    pointer-events: none;
+}
+
+.footer .btn,
+.footer .dropdown-menu {
+    pointer-events: auto;
 }
 
 .buttons {
@@ -63,6 +90,8 @@ body {
 .dropdown-menu.dropdown-menu-dark {
     background: rgba(0, 0, 0, 0.3);
     border: unset;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
 }
 
 .dropdown-menu.dropdown-menu-dark .dropdown-item:hover,
@@ -137,7 +166,7 @@ li {
 .text pre {
     margin: 5px 0;
     padding: 5px 8px;
-    background: rgba(0, 0, 0, 0.1);
+    background: rgba(0, 0, 0, 0.3);
     border-radius: 0.25rem;
     overflow-x: auto;
     white-space: pre;
@@ -163,7 +192,7 @@ li {
     background: rgba(255, 255, 255, 0.06);
 }
 .text code {
-    background: rgba(0, 0, 0, 0.2);
+    background: rgba(255, 255, 255, 0.1);
     color: rgba(255, 255, 255, 0.9);
 }
 .text a {
@@ -203,7 +232,7 @@ li {
     box-sizing: border-box;
     overflow: hidden;
     overscroll-behavior: contain;
-    background: rgba(0, 0, 0, 0.8);
+    background: rgba(0, 0, 0, 0.3);
     z-index: 1050;
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
@@ -331,7 +360,7 @@ li {
 
 /* on F11 */
 #editor_overlay .CodeMirror-fullscreen {
-    background: rgba(0, 0, 0, 0.9) !important;
+    background: rgba(0, 0, 0, 0.3) !important;
     border: none !important;
 }
 
@@ -366,7 +395,7 @@ li {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(0, 0, 0, 0.6);
+    background: rgba(0, 0, 0, 0.3);
     z-index: 1200;
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
