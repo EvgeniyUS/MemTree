@@ -41,7 +41,7 @@ body {
 }
 
 /* ============ footer: action buttons ============ */
-body::before {
+body:has(.header)::before {
     content: '';
     position: fixed;
     top: 0;
