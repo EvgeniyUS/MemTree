@@ -131,6 +131,7 @@ function updateCollapsed(id, collapsed) {
 }
 
 export function selection(item_id) {
+  hideDropdowns();
   if (state.selectedId === item_id) {
     state.selectedId = null;
     state.checkedIds.push(item_id);
