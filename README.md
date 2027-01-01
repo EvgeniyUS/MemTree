@@ -1,9 +1,13 @@
-# MemTree
+# [MemTree](https://github.com/EvgeniyUS/MemTree)
 
 <p align="center">
-  <img src="docs/screenshots/main.png" width="32%" alt="MemTree tree view with selection">
-  <img src="docs/screenshots/editor.png" width="32%" alt="MemTree fullscreen Markdown editor">
+  <img src="docs/screenshots/main.png" width="32%" alt="MemTree: tree of notes with rich Markdown rendering">
+  <img src="docs/screenshots/editor.png" width="32%" alt="Fullscreen Markdown editor with toolbar">
   <img src="docs/screenshots/embed.png" width="32%" alt="Embedding a note by its uuid">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/mobile.png" width="20%" alt="MemTree on a phone">
 </p>
 
 A web app for tree-structured text notes: nested notes in Markdown, one note embedded into another, everything in sync across your devices.
@@ -12,20 +16,38 @@ A web app for tree-structured text notes: nested notes in Markdown, one note emb
 
 ## Getting started
 
-1. **Create a note.** Press **Add** &mdash; a new note appears. Select another note with the first click (it turns green) and press **Add** again &mdash; the new note becomes nested inside it.
-2. **Write in Markdown.** Select a note and press **Edit** &mdash; a fullscreen editor opens with headings, lists, code blocks with syntax highlighting, tables, quotes and images. **Save** keeps the text and stays in the editor, **Save & Close** returns you to the tree, **Cancel** (or Esc) leaves the text as it was.
-3. **Organize.** Collapse and expand branches with the arrows. To move notes around, mark them with the second click (yellow, any number), then select the future parent (green) and press **Move** in the **Action** menu.  **Delete** works the same way; **Delete nested** and **Move nested** act on the whole branch under the selected note.
+1. **Create a note.** Press **Add**. Select another note with the first click (it turns green) and press **Add** again &mdash; the new note becomes nested inside it.
+2. **Write in Markdown.** Select a note and press **Edit** &mdash; a fullscreen editor opens with a toolbar: bold, italic, headings, lists, check lists, code, quotes, links, images, tables, undo/redo.
+   - **Save** (`Ctrl+S`) saves the text and stays in the editor;
+   - **Save & Close** (`Ctrl+Enter`) saves and returns to the tree;
+   - **Cancel** leaves the text as it was and returns to the tree.
+   - If a note was changed in another session while you edit it, you get a conflict banner: load the actual version or save yours as a new note.
+3. **Organize.** Collapse and expand branches with the `>` arrows. Mark notes with the second click (yellow, any number), select the future parent (green) and use the **Action** menu: **Move**, **Delete** &mdash; plus **Move nested** / **Delete nested** for whole branches.
 4. **Find.** Type into the **Search** field in the header &mdash; matches are counted across the whole tree.
-5. **Take your data with you.** In the menu under your username, **Export** downloads the whole tree as a JSON file, **Import** restores it (created and modified timestamps are preserved).
+5. **Take your data with you.** In the user menu, **Export** downloads the whole tree as a JSON file, **Import** restores it (created and modified timestamps are preserved).
+6. **Help on board.** Menu &rarr; **Help** drops this help as note into your tree. Keep it, nest it, or delete it and drop a new one any time: the text always comes from the current version of the app.
 
-## Features
+## Markdown in notes
 
-- **Unlimited nesting** &mdash; every note can contain nested notes, so a whole project lives in one place.
-- **Markdown** &mdash; note text is rendered right in the tree, code blocks get syntax highlighting.
-- **Note embedding** &mdash; write `{{uuid}}` inside a note to inline another note right there (see below).
-- **Live sync** &mdash; all open sessions of your account update instantly, without a reload.
-- **Export / import** &mdash; the whole tree fits into one JSON file.
-- **Works everywhere** &mdash; mouse and touch, responsive dark interface.
+Notes render right in the tree: headings, **bold**, *italic*, ~~strikethrough~~, unordered and ordered lists, check lists, tables, block quotes, links, images and horizontal rules. Fenced code blocks get syntax highlighting. Everything is sanitized with DOMPurify, so even pasted HTML stays safe.
+
+A taste of what a note can contain:
+
+| Feature | In the tree | In the editor |
+|---------|-------------|---------------|
+| Tables | yes | yes |
+| Check lists | yes | yes |
+| Code highlighting | yes | yes |
+
+- [x] write the plan
+- [ ] ship it
+
+```python
+def fib(n):
+    return n if n < 2 else fib(n - 1) + fib(n - 2)
+```
+
+> Tables, lists, quotes and images &mdash; rendered in place, right in the tree.
 
 ## Embedding notes
 
@@ -35,7 +57,7 @@ Put the uuid of another note inside `{{...}}` anywhere in the text:
 Plan for the release
 - review the notes below
 
-{{c75828f6-88bd-4809-95cc-b16fe5009591}}
+{{c75828f6-88bd-4809-95cc-b16fe50095910}}
 ```
 
 The marker is replaced with the content of that note:
@@ -43,9 +65,17 @@ The marker is replaced with the content of that note:
 - the embed follows the formatting of the surrounding text &mdash; there is no frame or box;
 - nesting depth is one: markers inside an embedded note stay as plain text, so cycles are impossible;
 - changes to the source note appear in every note that embeds it, as they happen;
-- if the source note is deleted, the marker is shown as "The embedded note was not found."
+- if the source note is deleted, the marker is shown as strikethrough id of note.
 
 To copy a uuid, open the note in the editor and click its title.
+
+## Live sync
+
+All open sessions of your account update instantly over WebSocket &mdash; no reloads. If a note you are editing was changed elsewhere, a conflict banner offers to load the actual version or keep your edit as a separate note.
+
+## Works everywhere
+
+Mouse and touch, desktop and phone. The tree scrolls horizontally on small screens.
 
 ## Self-hosting
 
@@ -63,7 +93,7 @@ The playbooks install fail2ban, nginx and Redis, deploy the project and set up S
 
 ### Backups
 
-A nightly cron job (04:30) takes a consistent SQLite snapshot, gzips it, optionally encrypts it with [age](https://github.com/FiloSottile/age) and uploads it to Yandex Disk. Rotation: 7 days locally, 30 days in the cloud.  Configure the token and `AGE_RECIPIENT` in `/etc/memtree/backup.env` (see `ansible/backup.yaml`).
+A nightly cron job (04:30) takes a consistent SQLite snapshot, gzips it, optionally encrypts it with [age](https://github.com/FiloSottile/age) and uploads it to Yandex Disk. Rotation: 7 days locally, 30 days in the cloud. Configure the token and `AGE_RECIPIENT` in `/etc/memtree/backup.env` (see `ansible/backup.yaml`).
 
 ## Development
 
@@ -103,6 +133,7 @@ The REST API is authenticated with JWT: `POST /api/token/` with `username`/`pass
 | POST | `/api/items/import-data/` | upload a JSON file (multipart `file` field) |
 | GET | `/api/items/full-tree/` | the whole tree, nested |
 | GET | `/api/items/{id}/tree/` | the subtree under a note |
+| GET | `/api/help/` | the Help text (the README) |
 
 </details>
 
@@ -112,5 +143,4 @@ Released under the MIT License.
 
 ## Feedback
 
-Issues and pull requests are welcome. Questions and wishes:
-[eugene.v.us@gmail.com](mailto:eugene.v.us@gmail.com).
+Issues and pull requests are welcome. Questions and wishes: [eugene.v.us@gmail.com](mailto:eugene.v.us@gmail.com).

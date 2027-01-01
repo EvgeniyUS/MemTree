@@ -111,9 +111,10 @@ export async function getMe() {
 
 export async function getHelp() {
   const res = await api('/help/');
-  if (!res.ok) return 'Help is not available.';
+  if (!res.ok) throw new Error('Help is not available');
   const data = await res.json();
-  return data.text || 'Help is not available.';
+  if (!data.text) throw new Error('Help is not available');
+  return data.text;
 }
 
 export async function exportItems() {

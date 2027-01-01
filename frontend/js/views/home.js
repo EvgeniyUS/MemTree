@@ -1,5 +1,5 @@
 import { state } from '../state.js';
-import { listItems, searchItems, deleteItem, deleteChildren, bulkDelete, bulkMove, moveChildren, apiLogout, deleteAccount, getMe, exportItems, importItems } from '../api.js';
+import { listItems, searchItems, createItem, deleteItem, deleteChildren, bulkDelete, bulkMove, moveChildren, apiLogout, deleteAccount, getMe, getHelp, exportItems, importItems } from '../api.js';
 import { handleMessage, clearSelection, buttonsUpdate, searchHighlight, clearSearchHighlight } from '../tree.js';
 import { openEditor, openCreateEditor } from '../editor.js';
 import { connectWS, closeWS } from '../ws.js';
@@ -153,7 +153,15 @@ export function renderHome(app) {
     history.pushState({}, '', path);
     (await import('../router.js')).router();
   };
-  document.getElementById('menu_help').addEventListener('click', () => navTo('/help'));
+document.getElementById('menu_help').addEventListener('click', async () => {
+    hideDropdowns();
+    try {
+      const text = await getHelp();
+      await createItem({parent: null, text: text});
+    } catch (error) {
+      errorAlert(error);
+    }
+  });
   document.getElementById('menu_password').addEventListener('click', () => navTo('/password-change'));
   document.getElementById('menu_admin').addEventListener('click', () => { closeWS(); window.location.href = '/admin/'; });
   document.getElementById('menu_export').addEventListener('click', async (event) => {

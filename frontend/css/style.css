@@ -207,18 +207,6 @@ li {
     padding: 0;
     background: transparent;
 }
-/* ============ user help ============ */
-#help_body {
-    padding: 10px;
-    overflow-wrap: anywhere;
-    max-width: 800px;
-    margin-left: auto;
-    margin-right: auto;
-}
-
-#help_body li {
-    white-space: normal;
-}
 
 /* ============ editor overlay ============ */
 #editor_overlay {

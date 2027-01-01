@@ -5,7 +5,6 @@ const routes = {
   '/home': async () => (await import('./views/home.js')).renderHome(app),
   '/register': async () => (await import('./views/register.js')).renderRegister(app),
   '/password-change': async () => (await import('./views/password_change.js')).renderPasswordChange(app),
-  '/help': async () => (await import('./views/help.js')).renderHelp(app),
 };
 
 export function router() {
