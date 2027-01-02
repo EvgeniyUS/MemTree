@@ -1,6 +1,6 @@
 import { state } from '../state.js';
-import { listItems, searchItems, createItem, deleteItem, deleteChildren, bulkDelete, bulkMove, moveChildren, apiLogout, deleteAccount, getMe, getHelp, exportItems, importItems } from '../api.js';
-import { handleMessage, clearSelection, buttonsUpdate, searchHighlight, clearSearchHighlight } from '../tree.js';
+import { listItems, createItem, deleteItem, deleteChildren, bulkDelete, bulkMove, moveChildren, apiLogout, deleteAccount, getMe, getHelp, exportItems, importItems } from '../api.js';
+import { handleMessage, clearSelection, buttonsUpdate, search } from '../tree.js';
 import { openEditor, openCreateEditor } from '../editor.js';
 import { connectWS, closeWS } from '../ws.js';
 import { errorAlert, confirmDialog } from '../ui.js';
@@ -74,18 +74,7 @@ export function renderHome(app) {
 
   // ---- search ----
   const searchInput = document.getElementById('search_input');
-  searchInput.addEventListener('change', async () => {
-    const value = searchInput.value;
-    try {
-      if (value) {
-        searchHighlight(await searchItems(value));
-      } else {
-        clearSearchHighlight();
-      }
-    } catch (error) {
-      errorAlert(error);
-    }
-  });
+  searchInput.addEventListener('change', () => search());
 
   // ---- user menu ----
   document.getElementById('menu_logout').addEventListener('click', () => {

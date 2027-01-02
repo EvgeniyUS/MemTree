@@ -1,6 +1,6 @@
 import { state } from './state.js';
 import { renderMarkdown, applyEmbeds, refreshEmbeds } from './markdown.js';
-import { updateItem, listItems } from './api.js';
+import { updateItem, listItems, searchItems } from './api.js';
 import { errorAlert } from './ui.js';
 import { maybeEditorIncoming } from './editor.js';
 import { requestWidthCheck } from './widths.js';
@@ -121,6 +121,7 @@ async function loadChildren(parentId) {
     const data = await listItems(parentId);
     for (const itemData of data) createOrUpdate(itemData);
     buttonsUpdate();
+    applySearchHighlight();
   } catch (error) {
     errorAlert(error);
   }
@@ -176,28 +177,37 @@ export function bordersUpdate() {
   }
 }
 
-export function searchHighlight(results) {
-  const counter = document.getElementById('search_counter');
-  const matched = new Set();
-  for (const itemData of results) {
-    for (const itemId of itemData.path_list) {
-      const item = document.getElementById(itemId);
-      if (item) {
-        item.text.style.background = 'rgba(155, 255, 155, 0.1)';
-        matched.add(itemId);
-      }
+let searchResults = null;
+
+export async function search() {
+  const input = document.getElementById('search_input');
+  if (!input) return;
+  try {
+    if (input.value) {
+      const results = await searchItems(input.value);
+      document.getElementById('search_counter').innerHTML = results.length;
+      searchResults = [...new Set(results.flatMap(item => item.path_list))];
+      applySearchHighlight();
+    } else {
+      clearSearchHighlight();
     }
+  } catch (error) {
+    errorAlert(error);
   }
-  for (const item of document.getElementsByClassName('item')) {
-    if (!matched.has(item.id)) item.text.style.background = 'transparent';
-  }
-  counter.innerHTML = results.length > 0 ? results.length : '';
 }
 
 export function clearSearchHighlight() {
+  searchResults = null;
   document.getElementById('search_counter').innerHTML = '';
   for (const item of document.getElementsByClassName('item')) {
     item.text.style.background = 'transparent';
+  }
+}
+
+function applySearchHighlight() {
+  if (!searchResults) return;
+  for (const item of document.getElementsByClassName('item')) {
+    item.text.style.background = searchResults.includes(item.id) ? 'rgba(155, 255, 155, 0.1)' : 'transparent';
   }
 }
 
