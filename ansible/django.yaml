@@ -6,6 +6,14 @@
   become: yes
 
   tasks:
+    - name: prepare ansible tmp dir for www-data
+      file:
+        path: /var/www/.ansible/tmp
+        state: directory
+        owner: "{{ project_owner }}"
+        group: "{{ project_group }}"
+        mode: "0755"
+
     - name: django makemigrations
       django_manage:
         command: makemigrations
