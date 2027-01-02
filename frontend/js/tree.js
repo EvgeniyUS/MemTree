@@ -177,6 +177,7 @@ export function bordersUpdate() {
   }
 }
 
+let searchQuery = ''; 
 let searchResults = null;
 
 export async function search() {
@@ -184,6 +185,7 @@ export async function search() {
   if (!input) return;
   try {
     if (input.value) {
+      searchQuery = input.value;
       const results = await searchItems(input.value);
       document.getElementById('search_counter').innerHTML = results.length;
       searchResults = new Set(results.flatMap(item => item.path_list));
@@ -197,11 +199,19 @@ export async function search() {
 }
 
 export function clearSearchHighlight() {
+  searchQuery = '';
   searchResults = null;
   document.getElementById('search_counter').innerHTML = '';
   for (const item of document.getElementsByClassName('item')) {
     item.text.style.background = 'transparent';
   }
+}
+
+export function restoreSearch() {
+  const input = document.getElementById('search_input');
+  if (!input || !searchQuery) return;
+  input.value = searchQuery;
+  applySearchHighlight();
 }
 
 function applySearchHighlight() {
