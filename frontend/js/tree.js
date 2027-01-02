@@ -186,7 +186,7 @@ export async function search() {
     if (input.value) {
       const results = await searchItems(input.value);
       document.getElementById('search_counter').innerHTML = results.length;
-      searchResults = [...new Set(results.flatMap(item => item.path_list))];
+      searchResults = new Set(results.flatMap(item => item.path_list));
       applySearchHighlight();
     } else {
       clearSearchHighlight();
@@ -207,7 +207,7 @@ export function clearSearchHighlight() {
 function applySearchHighlight() {
   if (!searchResults) return;
   for (const item of document.getElementsByClassName('item')) {
-    item.text.style.background = searchResults.includes(item.id) ? 'rgba(155, 255, 155, 0.1)' : 'transparent';
+    item.text.style.background = searchResults.has(item.id) ? 'rgba(155, 255, 155, 0.1)' : 'transparent';
   }
 }
 
